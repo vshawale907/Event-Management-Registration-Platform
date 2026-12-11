@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { eventsApi, getErrorMessage, manageApi } from '../../api';
 import EventActionsMenu from '../../components/manage/EventActionsMenu';
+import EventEditPanel from '../../components/manage/EventEditPanel';
 import EventStatsOverview from '../../components/manage/EventStatsOverview';
 import ParticipantsTab from '../../components/manage/ParticipantsTab';
 import { Badge, Button, SkeletonCard } from '../../components/ui';
@@ -184,9 +185,16 @@ export default function ManageEventPage() {
       )}
 
       {activeTab === 'edit' && (
-        <div className="card-surface p-6 text-sm text-ink-muted">
-          Event builders and edit actions coming next...
-        </div>
+        <EventEditPanel
+          event={event}
+          ticketCount={stats?.ticketBreakdown?.length || 0}
+          onEventUpdated={(updated) => {
+            setEvent(updated);
+            setStats((prev) =>
+              prev ? { ...prev, event: { ...prev.event, ...updated } } : prev
+            );
+          }}
+        />
       )}
     </div>
   );
