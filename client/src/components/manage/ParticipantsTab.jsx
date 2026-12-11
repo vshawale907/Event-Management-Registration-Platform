@@ -1,12 +1,12 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Eye, Users } from 'lucide-react';
+import { Eye, FilterX, Search, Users } from 'lucide-react';
 import { getErrorMessage, manageApi } from '../../api';
 import { formatDateTime } from '../../utils/formatters';
-import { Badge, Button, EmptyState, SkeletonTable } from '../ui';
+import { Badge, Button, EmptyState, Input, Select, SkeletonTable } from '../ui';
 
 const PAGE_LIMIT = 15;
 
-export default function ParticipantsTab({ eventId }) {
+export default function ParticipantsTab({ eventId, ticketCategories = [] }) {
   const [participants, setParticipants] = useState([]);
   const [pagination, setPagination] = useState({
     total: 0,
@@ -14,15 +14,41 @@ export default function ParticipantsTab({ eventId }) {
     limit: PAGE_LIMIT,
     totalPages: 1,
   });
+
+  const [searchInput, setSearchInput] = useState('');
+  const [searchQuery, setSearchQuery] = useState('');
+  const [ticketFilter, setTicketFilter] = useState('');
+  const [fromDate, setFromDate] = useState('');
+  const [toDate, setToDate] = useState('');
+  const [dateError, setDateError] = useState('');
   const [page, setPage] = useState(1);
+
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
 
+  const hasActiveFilters = Boolean(searchQuery || ticketFilter || fromDate || toDate);
+
+  const buildFilterParams = useCallback(() => {
+    const params = {};
+    if (searchQuery) params.search = searchQuery;
+    if (ticketFilter) params.ticket = ticketFilter;
+    if (fromDate) params.from = fromDate;
+    if (toDate) params.to = toDate;
+    return params;
+  }, [searchQuery, ticketFilter, fromDate, toDate]);
+
   const fetchParticipants = useCallback(async () => {
+    if (fromDate && toDate && fromDate > toDate) {
+      setDateError('"To" date must be on or after "From" date.');
+      return;
+    }
+
+    setDateError('');
     setLoading(true);
     setError('');
     try {
       const data = await manageApi.listParticipants(eventId, {
+        ...buildFilterParams(),
         page,
         limit: PAGE_LIMIT,
       });
@@ -40,14 +66,119 @@ export default function ParticipantsTab({ eventId }) {
     } finally {
       setLoading(false);
     }
-  }, [eventId, page]);
+  }, [eventId, page, fromDate, toDate, buildFilterParams]);
 
   useEffect(() => {
     fetchParticipants();
   }, [fetchParticipants]);
 
+  const handleSearchSubmit = (e) => {
+    e.preventDefault();
+    setPage(1);
+    setSearchQuery(searchInput.trim());
+  };
+
+  const handleClearFilters = () => {
+    setSearchInput('');
+    setSearchQuery('');
+    setTicketFilter('');
+    setFromDate('');
+    setToDate('');
+    setDateError('');
+    setPage(1);
+  };
+
+  const ticketOptions = ticketCategories.map((tier) => ({
+    value: tier._id,
+    label: tier.name,
+  }));
+
   return (
     <div className="space-y-4">
+      {/* Search & Filter Toolbar */}
+      <div className="card-surface p-4">
+        <div className="grid gap-3 md:grid-cols-12 md:items-end">
+          <form onSubmit={handleSearchSubmit} className="flex gap-2 md:col-span-5">
+            <div className="flex-1">
+              <Input
+                label="Search participants"
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
+                placeholder="Name, email, phone, or EVT-..."
+              />
+            </div>
+            <div className="pt-6">
+              <Button type="submit" variant="outline" leftIcon={<Search className="h-4 w-4" />}>
+                Search
+              </Button>
+            </div>
+          </form>
+
+          <div className="md:col-span-3">
+            <Select
+              label="Ticket Category"
+              value={ticketFilter}
+              onChange={(e) => {
+                setTicketFilter(e.target.value);
+                setPage(1);
+              }}
+              placeholder="All ticket categories"
+              options={ticketOptions}
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <Input
+              label="From date"
+              type="date"
+              value={fromDate}
+              onChange={(e) => {
+                setFromDate(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+
+          <div className="md:col-span-2">
+            <Input
+              label="To date"
+              type="date"
+              value={toDate}
+              onChange={(e) => {
+                setToDate(e.target.value);
+                setPage(1);
+              }}
+            />
+          </div>
+        </div>
+
+        {(dateError || hasActiveFilters) && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2 border-t border-surface-border/70 pt-3">
+            {dateError ? (
+              <p role="alert" className="text-xs font-medium text-red-600">
+                {dateError}
+              </p>
+            ) : (
+              <p className="text-xs text-ink-muted">
+                Showing {pagination.total} matching{' '}
+                {pagination.total === 1 ? 'participant' : 'participants'}
+              </p>
+            )}
+
+            {hasActiveFilters && (
+              <Button
+                size="sm"
+                variant="ghost"
+                onClick={handleClearFilters}
+                leftIcon={<FilterX className="h-3.5 w-3.5" />}
+              >
+                Clear filters
+              </Button>
+            )}
+          </div>
+        )}
+      </div>
+
       {error && (
         <div
           role="alert"
@@ -65,8 +196,19 @@ export default function ParticipantsTab({ eventId }) {
       ) : participants.length === 0 ? (
         <EmptyState
           icon={Users}
-          title="No participants yet"
-          description="Attendees who register on your public event page will appear here."
+          title={hasActiveFilters ? 'No matching participants' : 'No participants yet'}
+          description={
+            hasActiveFilters
+              ? 'Try clearing or adjusting your search query, ticket filter, or date range.'
+              : 'Attendees who register on your public event page will appear here.'
+          }
+          action={
+            hasActiveFilters ? (
+              <Button variant="outline" onClick={handleClearFilters}>
+                Clear filters
+              </Button>
+            ) : null
+          }
         />
       ) : (
         <div className="card-surface overflow-hidden">
