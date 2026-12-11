@@ -4,7 +4,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const validate = require('../middleware/validate');
 const { authLimiter } = require('../middleware/security');
 const { uploadSingle } = require('../middleware/upload');
-const { signupSchema } = require('../validators/auth.validator');
+const { signupSchema, loginSchema } = require('../validators/auth.validator');
 
 const router = Router();
 
@@ -14,6 +14,13 @@ router.post(
   uploadSingle('logo'),
   validate({ body: signupSchema }),
   asyncHandler(authController.signup)
+);
+
+router.post(
+  '/login',
+  authLimiter,
+  validate({ body: loginSchema }),
+  asyncHandler(authController.login)
 );
 
 module.exports = router;

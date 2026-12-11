@@ -16,6 +16,15 @@ const signup = async (req, res) => {
   return sendSuccess(res, { organization }, 201);
 };
 
+const login = async (req, res) => {
+  const { organization, token } = await authService.loginOrganization(req.body);
+
+  setAuthCookie(res, token);
+
+  return sendSuccess(res, { organization });
+};
+
 module.exports = {
   signup,
+  login,
 };
