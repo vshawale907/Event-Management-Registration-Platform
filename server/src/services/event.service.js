@@ -7,6 +7,7 @@ const AppError = require('../utils/AppError');
 const { escapeRegex } = require('../utils/regex');
 const { assertEventScheduleConsistency } = require('../utils/eventSchedule');
 const { toPublicUploadPath, removeUploadedFile } = require('../middleware/upload');
+const { getTotalAllocatedQuantity } = require('./ticket.service');
 
 const MAX_GALLERY_IMAGES = 10;
 
@@ -53,15 +54,21 @@ const listOrgEvents = async (orgId, { status, search, page = 1, limit = 20 }) =>
 };
 
 const updateEvent = async (event, payload) => {
-  if (
-    payload.maxRegistrations !== undefined &&
-    payload.maxRegistrations !== null &&
-    payload.maxRegistrations < event.registrationsCount
-  ) {
-    throw new AppError(
-      400,
-      `Max registrations (${payload.maxRegistrations}) cannot be less than current registrations (${event.registrationsCount})`
-    );
+  if (payload.maxRegistrations !== undefined && payload.maxRegistrations !== null) {
+    if (payload.maxRegistrations < event.registrationsCount) {
+      throw new AppError(
+        400,
+        `Max registrations (${payload.maxRegistrations}) cannot be less than current registrations (${event.registrationsCount})`
+      );
+    }
+
+    const totalAllocated = await getTotalAllocatedQuantity(event._id);
+    if (payload.maxRegistrations < totalAllocated) {
+      throw new AppError(
+        400,
+        `Max registrations (${payload.maxRegistrations}) cannot be less than total allocated ticket quantities (${totalAllocated})`
+      );
+    }
   }
 
   if (payload.organizer) {

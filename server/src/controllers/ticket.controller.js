@@ -2,8 +2,8 @@ const ticketService = require('../services/ticket.service');
 const { sendSuccess } = require('../utils/apiResponse');
 
 const listTickets = async (req, res) => {
-  const tickets = await ticketService.listTickets(req.event);
-  return sendSuccess(res, { tickets });
+  const result = await ticketService.listTickets(req.event);
+  return sendSuccess(res, result);
 };
 
 const createTicket = async (req, res) => {

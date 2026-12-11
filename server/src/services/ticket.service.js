@@ -64,7 +64,17 @@ const ensureWithinEventMaxLimit = async (event, nextQuantity, excludeTicketId = 
 
 const listTickets = async (event) => {
   const tickets = await TicketCategory.find({ event: event._id }).sort({ createdAt: 1 });
-  return tickets;
+  const totalAllocated = tickets.reduce((sum, t) => sum + t.quantity, 0);
+
+  return {
+    tickets,
+    settings: {
+      registrationStart: event.registrationStart,
+      registrationEnd: event.registrationEnd,
+      maxRegistrations: event.maxRegistrations,
+      totalAllocated,
+    },
+  };
 };
 
 const createTicket = async (event, payload) => {
