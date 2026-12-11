@@ -30,6 +30,19 @@ export default function FormFieldEditor({
 
   const options = field.options || [];
   const showOptions = CHOICE_ALLOWED_TYPES.has(field.type);
+  const showTextRules = TEXT_LENGTH_TYPES.has(field.type);
+  const showNumberRules = field.type === 'number';
+  const validation = field.validation || {};
+
+  const handleValidationChange = (ruleKey, rawValue) => {
+    const nextValidation = { ...validation };
+    if (rawValue === '' || rawValue === null) {
+      delete nextValidation[ruleKey];
+    } else {
+      nextValidation[ruleKey] = Number(rawValue);
+    }
+    onUpdate({ validation: nextValidation });
+  };
 
   const handleAddOption = () => {
     const trimmed = draftOption.trim();
@@ -218,6 +231,63 @@ export default function FormFieldEditor({
             <p className="mt-2 text-xs font-medium text-red-600">
               {errors[`fields.${index}.options`]}
             </p>
+          )}
+        </div>
+      )}
+
+      {(showTextRules || showNumberRules) && (
+        <div className="mt-4 rounded-xl border border-surface-border bg-surface-muted/40 p-3.5">
+          <p className="mb-2.5 text-xs font-semibold text-ink">
+            Validation Rules <span className="font-normal text-ink-subtle">(optional)</span>
+          </p>
+          {showTextRules && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                label="Min Length"
+                type="number"
+                min={0}
+                value={validation.minLength ?? ''}
+                onChange={(e) => handleValidationChange('minLength', e.target.value)}
+                placeholder="e.g. 2"
+                error={errors[`fields.${index}.validation.minLength`]}
+              />
+              <Input
+                label="Max Length"
+                type="number"
+                min={1}
+                value={validation.maxLength ?? ''}
+                onChange={(e) => handleValidationChange('maxLength', e.target.value)}
+                placeholder="e.g. 100"
+                error={
+                  errors[`fields.${index}.validation.maxLength`] ||
+                  errors[`fields.${index}.validation`]
+                }
+              />
+            </div>
+          )}
+
+          {showNumberRules && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <Input
+                label="Minimum Value"
+                type="number"
+                value={validation.min ?? ''}
+                onChange={(e) => handleValidationChange('min', e.target.value)}
+                placeholder="e.g. 0"
+                error={errors[`fields.${index}.validation.min`]}
+              />
+              <Input
+                label="Maximum Value"
+                type="number"
+                value={validation.max ?? ''}
+                onChange={(e) => handleValidationChange('max', e.target.value)}
+                placeholder="e.g. 100"
+                error={
+                  errors[`fields.${index}.validation.max`] ||
+                  errors[`fields.${index}.validation`]
+                }
+              />
+            </div>
           )}
         </div>
       )}

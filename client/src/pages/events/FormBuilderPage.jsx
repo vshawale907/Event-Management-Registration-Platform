@@ -14,6 +14,7 @@ import {
   getFieldErrors,
 } from '../../api';
 import useToast from '../../hooks/useToast';
+import { validateFormBuilderFields } from '../../utils/validators';
 import { Badge, Button, EmptyState, SkeletonCard } from '../../components/ui';
 import FormFieldEditor from '../../components/forms/FormFieldEditor';
 
@@ -126,6 +127,14 @@ export default function FormBuilderPage() {
 
   const handleSave = async () => {
     setFormError('');
+
+    const clientErrors = validateFormBuilderFields(fields);
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors);
+      setFormError(clientErrors._form || 'Please fix the highlighted form field errors');
+      return;
+    }
+
     setFieldErrors({});
     setSaving(true);
 
@@ -136,6 +145,7 @@ export default function FormBuilderPage() {
           key: String(field.key || '').trim(),
           label: String(field.label || '').trim(),
           placeholder: String(field.placeholder || '').trim(),
+          options: (field.options || []).map((o) => String(o).trim()),
         })
       );
       const data = await formApi.updateForm(eventId, payloadFields);

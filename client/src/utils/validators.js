@@ -239,3 +239,90 @@ export const validateEventOrganizer = (values) => {
 
   return errors;
 };
+
+export const FIELD_KEY_REGEX = /^[a-z][a-z0-9_]*$/;
+const TEXT_RULE_TYPES = new Set(['text', 'textarea', 'email', 'phone']);
+const CHOICE_REQUIRED_TYPES = new Set(['dropdown', 'radio']);
+
+export const validateFormBuilderFields = (fields = []) => {
+  const errors = {};
+  if (fields.length === 0) {
+    errors._form = 'Form must contain at least one field';
+    return errors;
+  }
+
+  const seenKeys = new Set();
+
+  fields.forEach((field, idx) => {
+    const key = String(field.key || '').trim();
+    const label = String(field.label || '').trim();
+    const options = (field.options || []).map((o) => String(o).trim());
+
+    if (!label) {
+      errors[`fields.${idx}.label`] = 'Field label is required';
+    } else if (label.length > 100) {
+      errors[`fields.${idx}.label`] = 'Field label cannot exceed 100 characters';
+    }
+
+    if (!key) {
+      errors[`fields.${idx}.key`] = 'Field key is required';
+    } else if (!FIELD_KEY_REGEX.test(key)) {
+      errors[`fields.${idx}.key`] =
+        'Must start with a lowercase letter and use only a-z, 0-9, _';
+    } else if (seenKeys.has(key)) {
+      errors[`fields.${idx}.key`] = `Duplicate field key "${key}"`;
+    } else {
+      seenKeys.add(key);
+    }
+
+    if (CHOICE_REQUIRED_TYPES.has(field.type) && options.filter(Boolean).length === 0) {
+      errors[`fields.${idx}.options`] = `At least one option is required for ${field.type} fields`;
+    } else if (options.some((o) => !o)) {
+      errors[`fields.${idx}.options`] = 'Option values cannot be empty';
+    } else if (options.length > 1) {
+      const seenOpts = new Set();
+      for (const opt of options) {
+        const lower = opt.toLowerCase();
+        if (seenOpts.has(lower)) {
+          errors[`fields.${idx}.options`] = `Duplicate option "${opt}"`;
+          break;
+        }
+        seenOpts.add(lower);
+      }
+    }
+
+    const v = field.validation || {};
+    if (TEXT_RULE_TYPES.has(field.type)) {
+      if (v.minLength !== undefined && v.minLength !== '' && Number(v.minLength) < 0) {
+        errors[`fields.${idx}.validation.minLength`] = 'minLength must be >= 0';
+      }
+      if (v.maxLength !== undefined && v.maxLength !== '' && Number(v.maxLength) < 1) {
+        errors[`fields.${idx}.validation.maxLength`] = 'maxLength must be >= 1';
+      }
+      if (
+        v.minLength !== undefined &&
+        v.minLength !== '' &&
+        v.maxLength !== undefined &&
+        v.maxLength !== '' &&
+        Number(v.maxLength) < Number(v.minLength)
+      ) {
+        errors[`fields.${idx}.validation.maxLength`] =
+          'maxLength must be >= minLength';
+      }
+    }
+
+    if (field.type === 'number') {
+      if (
+        v.min !== undefined &&
+        v.min !== '' &&
+        v.max !== undefined &&
+        v.max !== '' &&
+        Number(v.max) < Number(v.min)
+      ) {
+        errors[`fields.${idx}.validation.max`] = 'max must be >= min';
+      }
+    }
+  });
+
+  return errors;
+};
