@@ -1,3 +1,4 @@
+const os = require('os');
 const mongoose = require('mongoose');
 const env = require('./env');
 
@@ -35,6 +36,8 @@ const connectDB = async (uri = env.MONGO_URI) => {
   mongoose.set('strictQuery', true);
   await mongoose.connect(uri, {
     serverSelectionTimeoutMS: 5000,
+    // Avoid dynamic import('os') inside VM test runners such as Jest
+    runtimeAdapters: { os },
   });
 
   if (!env.isTest) {
