@@ -9,6 +9,8 @@ import RegistrationConfirmationPage from '../pages/public/RegistrationConfirmati
 import PlaceholderPage from '../pages/PlaceholderPage';
 import LoginPage from '../pages/auth/LoginPage';
 import SignupPage from '../pages/auth/SignupPage';
+import AdminLoginPage from '../pages/admin/AdminLoginPage';
+import AdminPanelPage from '../pages/admin/AdminPanelPage';
 import DashboardPage from '../pages/dashboard/DashboardPage';
 import EventsListPage from '../pages/events/EventsListPage';
 import CreateEventPage from '../pages/events/CreateEventPage';
@@ -51,7 +53,7 @@ export default function AppRouter() {
           />
           <Route
             path="/admin/login"
-            element={<PlaceholderPage title="Admin Login" description="Platform administrator sign in." />}
+            element={<AdminLoginPage />}
           />
         </Route>
       </Route>
@@ -100,7 +102,7 @@ export default function AppRouter() {
         <Route element={<DashboardLayout />}>
           <Route
             path="/admin"
-            element={<PlaceholderPage title="Admin Panel" description="Platform moderation and analytics." />}
+            element={<AdminPanelPage />}
           />
         </Route>
       </Route>
