@@ -11,6 +11,9 @@ const envSchema = z.object({
   CLIENT_URL: z.string().min(1).default('http://localhost:5173'),
   RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
   RATE_LIMIT_MAX: z.coerce.number().int().positive().default(200),
+  JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters'),
+  JWT_EXPIRES_IN: z.string().min(1).default('7d'),
+  COOKIE_NAME: z.string().min(1).default('auth_token'),
 });
 
 const parsed = envSchema.safeParse(process.env);
