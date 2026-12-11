@@ -33,14 +33,25 @@ Backend & database monorepo for an **Event Management & Registration Platform** 
 
 ## Getting Started
 
-> Setup instructions will expand as phases progress.
-
 ```bash
 cd server
 cp .env.example .env
 npm install
+npm run seed:admin   # optional: creates admin from ADMIN_EMAIL / ADMIN_PASSWORD in .env
+npm run seed:demo    # optional: seeds demo organizations, events, tickets & registrations
 npm run dev
 ```
+
+Run automated tests (requires a running MongoDB instance matching `MONGO_URI`):
+
+```bash
+cd server
+npm test
+```
+
+## API Reference
+
+Full endpoint documentation with request/response examples is available at [docs/API.md](./docs/API.md).
 
 ## Database Schema
 
