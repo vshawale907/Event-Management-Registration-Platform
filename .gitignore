@@ -1,0 +1,32 @@
+# Dependencies
+node_modules/
+server/node_modules/
+client/node_modules/
+
+# Environment variables
+.env
+.env.*
+!.env.example
+server/.env
+server/.env.*
+!server/.env.example
+
+# Uploaded assets (keep folder placeholder)
+server/uploads/*
+!server/uploads/.gitkeep
+
+# Logs & diagnostics
+logs/
+*.log
+npm-debug.log*
+
+# Test coverage & build artifacts
+coverage/
+dist/
+build/
+
+# OS & editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
