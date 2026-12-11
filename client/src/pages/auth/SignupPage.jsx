@@ -4,6 +4,11 @@ import { Eye, EyeOff, ImagePlus, Trash2 } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
 import useToast from '../../hooks/useToast';
 import { getErrorMessage, getFieldErrors } from '../../api';
+import {
+  validateImageFile,
+  validateSignupField,
+  validateSignupForm,
+} from '../../utils/validators';
 import { Button, Input, Textarea } from '../../components/ui';
 
 export default function SignupPage() {
@@ -44,9 +49,24 @@ export default function SignupPage() {
     }
   };
 
+  const handleBlur = (event) => {
+    const { name, value } = event.target;
+    const message = validateSignupField(name, value);
+    if (message) {
+      setFieldErrors((prev) => ({ ...prev, [name]: message }));
+    }
+  };
+
   const handleLogoChange = (event) => {
     const file = event.target.files?.[0];
     if (!file) {
+      return;
+    }
+
+    const fileError = validateImageFile(file);
+    if (fileError) {
+      setFieldErrors((prev) => ({ ...prev, logo: fileError }));
+      event.target.value = '';
       return;
     }
 
@@ -72,6 +92,13 @@ export default function SignupPage() {
   const handleSubmit = async (event) => {
     event.preventDefault();
     setFormError('');
+
+    const validationErrors = validateSignupForm(values, logoFile);
+    if (Object.keys(validationErrors).length > 0) {
+      setFieldErrors(validationErrors);
+      return;
+    }
+
     setFieldErrors({});
     setSubmitting(true);
 
@@ -128,6 +155,7 @@ export default function SignupPage() {
           name="name"
           value={values.name}
           onChange={handleChange}
+          onBlur={handleBlur}
           placeholder="Acme Tech Collective"
           required
           error={fieldErrors.name}
@@ -140,6 +168,7 @@ export default function SignupPage() {
           autoComplete="email"
           value={values.email}
           onChange={handleChange}
+          onBlur={handleBlur}
           placeholder="events@acme.org"
           required
           error={fieldErrors.email}
@@ -151,6 +180,7 @@ export default function SignupPage() {
           type="tel"
           value={values.phone}
           onChange={handleChange}
+          onBlur={handleBlur}
           placeholder="+91 9876543210"
           error={fieldErrors.phone}
         />
@@ -166,6 +196,7 @@ export default function SignupPage() {
               autoComplete="new-password"
               value={values.password}
               onChange={handleChange}
+              onBlur={handleBlur}
               placeholder="At least 8 characters"
               error={fieldErrors.password}
               className="pr-10"
@@ -191,6 +222,7 @@ export default function SignupPage() {
           rows={3}
           value={values.description}
           onChange={handleChange}
+          onBlur={handleBlur}
           placeholder="Tell attendees what your organization hosts..."
           error={fieldErrors.description}
         />
