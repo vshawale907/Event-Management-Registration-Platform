@@ -9,6 +9,7 @@ import {
 } from '../../components/public/EventAvailabilityBanner';
 import TicketSelector from '../../components/public/TicketSelector';
 import { Badge, Spinner } from '../../components/ui';
+import useDocumentMeta from '../../hooks/useDocumentMeta';
 import { resolveAssetUrl } from '../../utils/assets';
 
 export default function PublicEventPage() {
@@ -42,6 +43,28 @@ export default function PublicEventPage() {
   useEffect(() => {
     loadEvent();
   }, [loadEvent]);
+
+  const seoTitle = payload?.event
+    ? `${payload.landing?.hero?.heading || payload.event.name}${
+        payload.event.organization?.name ? ` · ${payload.event.organization.name}` : ''
+      }`
+    : statusCode === 404
+      ? 'Event Not Found'
+      : 'Event Registration';
+  const seoDescription =
+    payload?.landing?.hero?.subheading ||
+    payload?.event?.description ||
+    'Register for free on EventFlow.';
+  const seoImage = resolveAssetUrl(
+    payload?.landing?.hero?.bannerImage || payload?.event?.banner
+  );
+
+  useDocumentMeta({
+    title: seoTitle,
+    description: seoDescription,
+    image: seoImage,
+    type: 'event',
+  });
 
   if (loading) {
     return (
