@@ -1,5 +1,6 @@
 const { ZodError } = require('zod');
 const env = require('../config/env');
+const { cleanupRequestUploads } = require('./upload');
 
 const formatZodIssues = (issues) =>
   issues.map((issue) => ({
@@ -66,9 +67,13 @@ const normalizeError = (err) => {
   }
 
   if (err.name === 'MulterError') {
+    const message =
+      err.code === 'LIMIT_FILE_SIZE'
+        ? 'Uploaded file exceeds the 5MB size limit'
+        : err.message || 'File upload error';
     return {
       statusCode: 400,
-      message: err.message || 'File upload error',
+      message,
       errors: null,
     };
   }
@@ -89,6 +94,8 @@ const normalizeError = (err) => {
 
 // eslint-disable-next-line no-unused-vars
 const errorHandler = (err, req, res, next) => {
+  cleanupRequestUploads(req);
+
   const { statusCode, message, errors } = normalizeError(err);
 
   if (statusCode >= 500 && !env.isTest) {
