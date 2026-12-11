@@ -69,6 +69,58 @@ const computeRegistrationAvailability = (event, tickets, now = new Date()) => {
   };
 };
 
+const serializePublicEvent = (event) => ({
+  _id: event._id,
+  name: event.name,
+  slug: event.slug,
+  description: event.description,
+  category: event.category,
+  date: event.date,
+  startTime: event.startTime,
+  endTime: event.endTime,
+  venue: event.venue,
+  mode: event.mode,
+  organizer: event.organizer,
+  contact: event.contact,
+  banner: event.banner,
+  logo: event.logo,
+  images: event.images,
+  videoUrl: event.videoUrl,
+  status: event.status,
+  organization: {
+    name: event.org.name,
+    logo: event.org.logo,
+    description: event.org.description,
+  },
+});
+
+const serializePublicTickets = (ticketsWithAvailability) =>
+  ticketsWithAvailability.map((ticket) => ({
+    _id: ticket._id,
+    name: ticket.name,
+    description: ticket.description,
+    remaining: ticket.remaining,
+    isSoldOut: ticket.isSoldOut,
+  }));
+
+const serializePublicLanding = (landing) => {
+  if (!landing) {
+    return null;
+  }
+
+  const enabledSections = (landing.sections || [])
+    .filter((section) => section.enabled !== false)
+    .sort((a, b) => a.order - b.order);
+
+  return {
+    template: landing.template,
+    theme: landing.theme,
+    hero: landing.hero,
+    highlights: landing.highlights,
+    sections: enabledSections,
+  };
+};
+
 const getPublicEventBySlug = async (slug) => {
   const normalizedSlug = String(slug || '').trim().toLowerCase();
   const event = await Event.findOne({ slug: normalizedSlug }).populate(
@@ -76,7 +128,7 @@ const getPublicEventBySlug = async (slug) => {
     'name logo description isActive'
   );
 
-  if (!event) {
+  if (!event || event.status === 'draft' || event.isTakenDown || !event.org || !event.org.isActive) {
     throw new AppError(404, 'Event not found');
   }
 
@@ -89,12 +141,16 @@ const getPublicEventBySlug = async (slug) => {
   const { ticketsWithAvailability, registration } =
     computeRegistrationAvailability(event, tickets);
 
+  const formFields = form
+    ? [...form.fields].sort((a, b) => a.order - b.order)
+    : [];
+
   return {
-    event,
-    tickets: ticketsWithAvailability,
+    event: serializePublicEvent(event),
+    tickets: serializePublicTickets(ticketsWithAvailability),
     registration,
-    form: form ? { fields: form.fields } : { fields: [] },
-    landing,
+    form: { fields: formFields },
+    landing: serializePublicLanding(landing),
   };
 };
 
