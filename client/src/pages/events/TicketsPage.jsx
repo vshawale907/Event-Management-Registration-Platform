@@ -24,6 +24,7 @@ import {
   SkeletonCard,
   Textarea,
 } from '../../components/ui';
+import RegistrationSettingsCard from '../../components/forms/RegistrationSettingsCard';
 
 const EMPTY_TICKET_FORM = { name: '', description: '', quantity: '' };
 
@@ -232,7 +233,16 @@ export default function TicketsPage() {
           <SkeletonCard />
         </div>
       ) : (
-        <section className="space-y-4">
+        <div className="space-y-6">
+          {event && (
+            <RegistrationSettingsCard
+              event={event}
+              totalAllocated={totalAllocated}
+              onUpdated={loadData}
+            />
+          )}
+
+          <section className="space-y-4">
           <div className="flex items-center justify-between text-xs font-medium text-ink-muted">
             <span>
               {tickets.length} ticket categor{tickets.length === 1 ? 'y' : 'ies'} ·{' '}
@@ -329,7 +339,8 @@ export default function TicketsPage() {
               })}
             </div>
           )}
-        </section>
+          </section>
+        </div>
       )}
 
       {/* Add / Edit Ticket Modal */}
