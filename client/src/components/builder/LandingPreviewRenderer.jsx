@@ -1,11 +1,12 @@
 import { Calendar, MapPin, Sparkles } from 'lucide-react';
 import { resolveAssetUrl } from '../../utils/assets';
 import { formatDate, formatTimeRange } from '../../utils/formatters';
+import SECTION_RENDERERS from './renderers';
 
 export default function LandingPreviewRenderer({
   event,
   landing,
-  sectionRenderers = {},
+  sectionRenderers = SECTION_RENDERERS,
   actionSlot = null,
 }) {
   const theme = landing?.theme || {};

@@ -17,6 +17,7 @@ import { Badge, Button, SkeletonCard } from '../../components/ui';
 import { SECTION_CATALOG, normalizeSectionsOrder } from '../../components/builder/landingDefaults';
 import LandingPreviewRenderer from '../../components/builder/LandingPreviewRenderer';
 import HeroHighlightsEditor from '../../components/builder/editors/HeroHighlightsEditor';
+import SECTION_EDITORS from '../../components/builder/editors';
 
 const EDITOR_TABS = [
   { id: 'sections', label: 'Sections', icon: LayoutTemplate },
@@ -92,6 +93,20 @@ export default function LandingBuilderPage() {
   const selectedSection = (landing?.sections || []).find(
     (s) => s.id === selectedSectionId
   );
+
+  const handleUpdateSection = (sectionId, nextData) => {
+    setLanding((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s) =>
+        s.id === sectionId ? { ...s, data: nextData } : s
+      ),
+    }));
+    setDirty(true);
+  };
+
+  const ActiveSectionEditor = selectedSection
+    ? SECTION_EDITORS[selectedSection.type]
+    : null;
 
   return (
     <div className="space-y-5">
@@ -231,8 +246,27 @@ export default function LandingBuilderPage() {
                 </div>
 
                 {selectedSection && (
-                  <div className="card-surface p-4 text-xs text-ink-muted">
-                    Editing section: <strong>{selectedSection.type}</strong>
+                  <div className="card-surface p-5">
+                    <div className="mb-4 flex items-center justify-between border-b border-surface-border pb-3">
+                      <h3 className="text-sm font-bold text-ink">
+                        Edit {SECTION_CATALOG[selectedSection.type]?.label || selectedSection.type}
+                      </h3>
+                      <span className="rounded bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ink-muted">
+                        {selectedSection.type}
+                      </span>
+                    </div>
+                    {ActiveSectionEditor ? (
+                      <ActiveSectionEditor
+                        data={selectedSection.data || {}}
+                        onChange={(nextData) =>
+                          handleUpdateSection(selectedSection.id, nextData)
+                        }
+                      />
+                    ) : (
+                      <p className="text-xs text-ink-muted">
+                        Editor for {selectedSection.type} coming next.
+                      </p>
+                    )}
                   </div>
                 )}
               </div>
