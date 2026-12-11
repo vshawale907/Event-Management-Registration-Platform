@@ -4,6 +4,7 @@ import { getErrorMessage, orgApi } from '../../api';
 import useAuth from '../../hooks/useAuth';
 import { Button, SkeletonCard, StatCard } from '../../components/ui';
 import EventSummaryPanel from '../../components/layout/EventSummaryPanel';
+import RecentRegistrationsPanel from '../../components/layout/RecentRegistrationsPanel';
 
 export default function DashboardPage() {
   const { organization } = useAuth();
@@ -112,6 +113,11 @@ export default function DashboardPage() {
           emptyMessage="No past events yet."
         />
       </div>
+
+      <RecentRegistrationsPanel
+        registrations={dashboard?.recentRegistrations || []}
+        loading={loading}
+      />
     </div>
   );
 }
