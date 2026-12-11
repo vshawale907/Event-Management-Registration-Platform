@@ -6,7 +6,6 @@ import {
   ArrowRight,
   Plus,
   Save,
-  Trash2,
 } from 'lucide-react';
 import {
   eventsApi,
@@ -15,7 +14,8 @@ import {
   getFieldErrors,
 } from '../../api';
 import useToast from '../../hooks/useToast';
-import { Badge, Button, EmptyState, Input, SkeletonCard } from '../../components/ui';
+import { Badge, Button, EmptyState, SkeletonCard } from '../../components/ui';
+import FormFieldEditor from '../../components/forms/FormFieldEditor';
 
 const toSafeFieldKey = (label, existingKeys) => {
   let base = String(label || 'field')
@@ -263,63 +263,24 @@ export default function FormBuilderPage() {
           {/* Fields editor */}
           <div className="space-y-4 lg:col-span-7">
             {fields.map((field, index) => (
-              <div key={`${field.key}-${index}`} className="card-surface p-5">
-                <div className="mb-4 flex items-center justify-between gap-2 border-b border-surface-border pb-3">
-                  <div className="flex items-center gap-2">
-                    <span className="flex h-6 w-6 items-center justify-center rounded-md bg-brand-50 text-xs font-bold text-brand-700">
-                      {index + 1}
-                    </span>
-                    <span className="text-sm font-semibold text-ink">
-                      {field.label || 'Untitled field'}
-                    </span>
-                    <span className="rounded bg-surface-subtle px-2 py-0.5 font-mono text-[11px] text-ink-muted">
-                      {field.key}
-                    </span>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => handleRemoveField(index)}
-                    aria-label={`Remove ${field.label}`}
-                    className="rounded-lg p-1.5 text-ink-subtle transition hover:bg-red-50 hover:text-red-600"
-                  >
-                    <Trash2 className="h-4 w-4" />
-                  </button>
-                </div>
-
-                <div className="grid gap-4 sm:grid-cols-2">
-                  <Input
-                    label="Field Label"
-                    value={field.label}
-                    onChange={(e) => {
-                      const nextLabel = e.target.value;
-                      const patch = { label: nextLabel };
-                      if (field.isNew) {
-                        const others = new Set(
-                          fields.filter((_, i) => i !== index).map((f) => f.key)
-                        );
-                        patch.key = toSafeFieldKey(nextLabel, others);
-                      }
-                      handleUpdateField(index, patch);
-                    }}
-                    required
-                    error={fieldErrors[`fields.${index}.label`]}
-                  />
-                  <Input
-                    label="Field Key"
-                    value={field.key}
-                    onChange={(e) =>
-                      handleUpdateField(index, {
-                        key: e.target.value.toLowerCase(),
-                        isNew: false,
-                      })
-                    }
-                    required
-                    hint="Lowercase letters, numbers & underscores"
-                    error={fieldErrors[`fields.${index}.key`]}
-                  />
-                </div>
-              </div>
+              <FormFieldEditor
+                key={`${field.key}-${index}`}
+                field={field}
+                index={index}
+                errors={fieldErrors}
+                onLabelChange={(nextLabel) => {
+                  const patch = { label: nextLabel };
+                  if (field.isNew) {
+                    const others = new Set(
+                      fields.filter((_, i) => i !== index).map((f) => f.key)
+                    );
+                    patch.key = toSafeFieldKey(nextLabel, others);
+                  }
+                  handleUpdateField(index, patch);
+                }}
+                onUpdate={(patch) => handleUpdateField(index, patch)}
+                onRemove={() => handleRemoveField(index)}
+              />
             ))}
           </div>
 
