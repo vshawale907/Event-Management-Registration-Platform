@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { eventsApi, getErrorMessage, manageApi } from '../../api';
 import EventStatsOverview from '../../components/manage/EventStatsOverview';
+import ParticipantsTab from '../../components/manage/ParticipantsTab';
 import { Badge, Button, SkeletonCard } from '../../components/ui';
 import { formatDate, formatTimeRange } from '../../utils/formatters';
 
@@ -164,9 +165,11 @@ export default function ManageEventPage() {
       )}
 
       {activeTab === 'participants' && (
-        <div className="card-surface p-6 text-sm text-ink-muted">
-          Participants management view coming next...
-        </div>
+        <ParticipantsTab
+          eventId={eventId}
+          eventSlug={event.slug}
+          ticketCategories={stats?.ticketBreakdown || []}
+        />
       )}
 
       {activeTab === 'edit' && (
