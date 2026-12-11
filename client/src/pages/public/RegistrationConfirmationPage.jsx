@@ -6,8 +6,10 @@ import {
   Check,
   CheckCircle2,
   Copy,
+  Download,
   Mail,
   MapPin,
+  QrCode,
   RefreshCw,
   Ticket,
   User,
@@ -37,6 +39,8 @@ export default function RegistrationConfirmationPage() {
   const [loading, setLoading] = useState(!registration);
   const [error, setError] = useState('');
   const [copiedId, setCopiedId] = useState(false);
+  const [qrFailed, setQrFailed] = useState(false);
+  const [downloadingQr, setDownloadingQr] = useState(false);
 
   const loadRegistration = useCallback(async () => {
     setLoading(true);
@@ -110,6 +114,31 @@ export default function RegistrationConfirmationPage() {
 
   const { event = {}, ticketCategory = {}, participant = {}, answers = {} } = registration;
   const answerEntries = Object.entries(answers);
+  const qrTicketUrl = publicApi.getTicketQrUrl(registration.registrationId);
+
+  const handleDownloadQr = async () => {
+    setDownloadingQr(true);
+    try {
+      const response = await fetch(qrTicketUrl);
+      if (!response.ok) {
+        throw new Error('Failed to download QR ticket');
+      }
+      const blob = await response.blob();
+      const objectUrl = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = objectUrl;
+      link.setAttribute('download', `ticket-${registration.registrationId}.png`);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(objectUrl);
+      toast.success('QR ticket downloaded');
+    } catch {
+      toast.error('Could not download QR pass right now');
+    } finally {
+      setDownloadingQr(false);
+    }
+  };
 
   return (
     <div className="mx-auto max-w-3xl px-4 py-10 sm:px-6 sm:py-14">
@@ -199,7 +228,7 @@ export default function RegistrationConfirmationPage() {
             </div>
           </div>
 
-          {/* Attendee summary */}
+          {/* Attendee & QR Pass */}
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="rounded-xl border border-surface-border p-4">
               <div className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
@@ -216,28 +245,64 @@ export default function RegistrationConfirmationPage() {
               {participant.phone && (
                 <p className="mt-0.5 text-sm text-ink-muted">{participant.phone}</p>
               )}
+
+              {answerEntries.length > 0 && (
+                <div className="mt-4 border-t border-surface-border pt-3">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+                    Submitted Responses
+                  </p>
+                  <dl className="mt-2 space-y-1.5 text-sm">
+                    {answerEntries.map(([key, val]) => (
+                      <div key={key} className="flex items-baseline justify-between gap-2">
+                        <dt className="truncate font-medium text-ink-muted">
+                          {key.replaceAll('_', ' ')}
+                        </dt>
+                        <dd className="text-right font-semibold text-ink">
+                          {formatAnswerValue(val)}
+                        </dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              )}
             </div>
 
-            <div className="rounded-xl border border-surface-border p-4">
-              <p className="text-xs font-semibold uppercase tracking-wider text-ink-subtle">
-                Submitted Responses
-              </p>
-              {answerEntries.length === 0 ? (
-                <p className="mt-2 text-sm text-ink-muted">No extra responses recorded.</p>
-              ) : (
-                <dl className="mt-2 space-y-1.5 text-sm">
-                  {answerEntries.map(([key, val]) => (
-                    <div key={key} className="flex items-baseline justify-between gap-2">
-                      <dt className="truncate font-medium text-ink-muted">
-                        {key.replaceAll('_', ' ')}
-                      </dt>
-                      <dd className="text-right font-semibold text-ink">
-                        {formatAnswerValue(val)}
-                      </dd>
-                    </div>
-                  ))}
-                </dl>
-              )}
+            <div className="flex flex-col items-center justify-between rounded-xl border border-surface-border bg-surface-subtle/50 p-5 text-center">
+              <div>
+                <div className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-wider text-ink-subtle">
+                  <QrCode className="h-3.5 w-3.5 text-brand-600" />
+                  <span>Check-in QR Ticket</span>
+                </div>
+                <p className="mt-1 text-xs text-ink-muted">
+                  Present this QR code at the venue entrance for quick check-in.
+                </p>
+              </div>
+
+              <div className="my-4 flex h-40 w-40 items-center justify-center overflow-hidden rounded-xl border border-surface-border bg-white p-2 shadow-sm">
+                {qrFailed ? (
+                  <div className="flex flex-col items-center gap-1 text-xs text-ink-subtle">
+                    <QrCode className="h-8 w-8 text-slate-300" />
+                    <span>Preview unavailable</span>
+                  </div>
+                ) : (
+                  <img
+                    src={qrTicketUrl}
+                    alt={`QR code for ${registration.registrationId}`}
+                    onError={() => setQrFailed(true)}
+                    className="h-full w-full object-contain"
+                  />
+                )}
+              </div>
+
+              <Button
+                type="button"
+                size="sm"
+                loading={downloadingQr}
+                onClick={handleDownloadQr}
+                leftIcon={<Download className="h-4 w-4" />}
+              >
+                Download QR Ticket
+              </Button>
             </div>
           </div>
 
