@@ -5,6 +5,7 @@ import DashboardLayout from '../components/layout/DashboardLayout';
 import { GuestRoute, ProtectedRoute } from './ProtectedRoute';
 import HomePage from '../pages/HomePage';
 import PlaceholderPage from '../pages/PlaceholderPage';
+import LoginPage from '../pages/auth/LoginPage';
 import SignupPage from '../pages/auth/SignupPage';
 
 export default function AppRouter() {
@@ -32,7 +33,7 @@ export default function AppRouter() {
         <Route element={<AuthLayout />}>
           <Route
             path="/login"
-            element={<PlaceholderPage title="Organizer Login" description="Sign in to manage your organization events." />}
+            element={<LoginPage />}
           />
           <Route
             path="/signup"
