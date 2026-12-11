@@ -135,12 +135,61 @@ const formFieldSchema = z
     }
   });
 
-const updateFormSchema = z.object({
-  fields: z
-    .array(formFieldSchema, { required_error: 'Form fields array is required' })
-    .min(1, 'Form must contain at least one field')
-    .max(50, 'Form cannot exceed 50 fields'),
-});
+const updateFormSchema = z
+  .object({
+    fields: z
+      .array(formFieldSchema, { required_error: 'Form fields array is required' })
+      .min(1, 'Form must contain at least one field')
+      .max(50, 'Form cannot exceed 50 fields'),
+  })
+  .superRefine((data, ctx) => {
+    const seenKeys = new Set();
+    const seenOrders = new Set();
+
+    data.fields.forEach((field, idx) => {
+      if (seenKeys.has(field.key)) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ['fields', idx, 'key'],
+          message: `Duplicate field key "${field.key}"`,
+        });
+      } else {
+        seenKeys.add(field.key);
+      }
+
+      if (field.order !== undefined) {
+        if (seenOrders.has(field.order)) {
+          ctx.addIssue({
+            code: z.ZodIssueCode.custom,
+            path: ['fields', idx, 'order'],
+            message: `Duplicate field order: ${field.order}`,
+          });
+        } else {
+          seenOrders.add(field.order);
+        }
+      }
+    });
+  })
+  .transform((data) => {
+    const usedOrders = new Set(
+      data.fields.map((f) => f.order).filter((o) => o !== undefined)
+    );
+    let nextOrder = 1;
+
+    const normalized = data.fields.map((field) => {
+      if (field.order !== undefined) {
+        return field;
+      }
+      while (usedOrders.has(nextOrder)) {
+        nextOrder += 1;
+      }
+      usedOrders.add(nextOrder);
+      return { ...field, order: nextOrder };
+    });
+
+    normalized.sort((a, b) => a.order - b.order);
+    return { fields: normalized };
+  });
 
 module.exports = {
   formFieldSchema,

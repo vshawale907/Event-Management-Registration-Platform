@@ -51,9 +51,11 @@ const getFormByEvent = async (eventId) => {
 };
 
 const updateFormByEvent = async (eventId, fields) => {
+  const orderedFields = [...fields].sort((a, b) => a.order - b.order);
+
   const form = await RegistrationForm.findOneAndUpdate(
     { event: eventId },
-    { $set: { fields } },
+    { $set: { fields: orderedFields } },
     { upsert: true, new: true, runValidators: true }
   );
   return form;
