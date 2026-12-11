@@ -8,6 +8,7 @@ import {
   Menu,
   X,
 } from 'lucide-react';
+import UserMenu from './UserMenu';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Overview', icon: LayoutDashboard },
@@ -97,9 +98,10 @@ export default function DashboardLayout() {
             Organization Workspace
           </div>
           <div className="flex items-center gap-3 text-sm text-ink-muted">
-            <Link to="/" className="hover:text-ink">
+            <Link to="/" className="hidden hover:text-ink sm:inline">
               Public Home
             </Link>
+            <UserMenu />
           </div>
         </header>
 

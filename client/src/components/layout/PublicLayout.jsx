@@ -1,9 +1,12 @@
 import { useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { CalendarDays, Menu, X } from 'lucide-react';
+import useAuth from '../../hooks/useAuth';
+import UserMenu from './UserMenu';
 
 export default function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { isAuthenticated } = useAuth();
 
   return (
     <div className="flex min-h-screen flex-col bg-surface-muted text-ink">
@@ -20,15 +23,29 @@ export default function PublicLayout() {
             <Link to="/" className="text-ink-muted transition hover:text-ink">
               Home
             </Link>
-            <Link to="/login" className="text-ink-muted transition hover:text-ink">
-              Organizer Login
-            </Link>
-            <Link
-              to="/signup"
-              className="rounded-lg bg-brand-600 px-4 py-2 text-white shadow-sm transition hover:bg-brand-700"
-            >
-              Create Event
-            </Link>
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to="/dashboard"
+                  className="text-ink-muted transition hover:text-ink"
+                >
+                  Dashboard
+                </Link>
+                <UserMenu />
+              </>
+            ) : (
+              <>
+                <Link to="/login" className="text-ink-muted transition hover:text-ink">
+                  Organizer Login
+                </Link>
+                <Link
+                  to="/signup"
+                  className="rounded-lg bg-brand-600 px-4 py-2 text-white shadow-sm transition hover:bg-brand-700"
+                >
+                  Create Event
+                </Link>
+              </>
+            )}
           </nav>
 
           <button
@@ -51,20 +68,32 @@ export default function PublicLayout() {
               >
                 Home
               </Link>
-              <Link
-                to="/login"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg px-3 py-2 text-ink-muted hover:bg-surface-subtle hover:text-ink"
-              >
-                Organizer Login
-              </Link>
-              <Link
-                to="/signup"
-                onClick={() => setMobileOpen(false)}
-                className="rounded-lg bg-brand-600 px-3 py-2 text-center text-white"
-              >
-                Create Event
-              </Link>
+              {isAuthenticated ? (
+                <Link
+                  to="/dashboard"
+                  onClick={() => setMobileOpen(false)}
+                  className="rounded-lg bg-brand-600 px-3 py-2 text-center text-white"
+                >
+                  Go to Dashboard
+                </Link>
+              ) : (
+                <>
+                  <Link
+                    to="/login"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-lg px-3 py-2 text-ink-muted hover:bg-surface-subtle hover:text-ink"
+                  >
+                    Organizer Login
+                  </Link>
+                  <Link
+                    to="/signup"
+                    onClick={() => setMobileOpen(false)}
+                    className="rounded-lg bg-brand-600 px-3 py-2 text-center text-white"
+                  >
+                    Create Event
+                  </Link>
+                </>
+              )}
             </div>
           </nav>
         )}
