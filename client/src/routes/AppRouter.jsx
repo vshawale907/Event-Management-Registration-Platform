@@ -9,6 +9,7 @@ import LoginPage from '../pages/auth/LoginPage';
 import SignupPage from '../pages/auth/SignupPage';
 import DashboardPage from '../pages/dashboard/DashboardPage';
 import EventsListPage from '../pages/events/EventsListPage';
+import CreateEventPage from '../pages/events/CreateEventPage';
 
 export default function AppRouter() {
   return (
@@ -61,7 +62,7 @@ export default function AppRouter() {
           />
           <Route
             path="/events/new"
-            element={<PlaceholderPage title="Create Event" description="Multi-step event creation wizard." />}
+            element={<CreateEventPage />}
           />
           <Route
             path="/events/:id/manage"
