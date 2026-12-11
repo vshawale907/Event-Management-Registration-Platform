@@ -32,6 +32,36 @@ const ensureUniqueTicketName = async (eventId, name, excludeTicketId = null) => 
   }
 };
 
+const getTotalAllocatedQuantity = async (eventId, excludeTicketId = null) => {
+  const match = { event: eventId };
+  if (excludeTicketId) {
+    match._id = { $ne: excludeTicketId };
+  }
+
+  const result = await TicketCategory.aggregate([
+    { $match: match },
+    { $group: { _id: null, total: { $sum: '$quantity' } } },
+  ]);
+
+  return result[0]?.total || 0;
+};
+
+const ensureWithinEventMaxLimit = async (event, nextQuantity, excludeTicketId = null) => {
+  if (event.maxRegistrations === null || event.maxRegistrations === undefined) {
+    return;
+  }
+
+  const existingAllocated = await getTotalAllocatedQuantity(event._id, excludeTicketId);
+  const projectedTotal = existingAllocated + nextQuantity;
+
+  if (projectedTotal > event.maxRegistrations) {
+    throw new AppError(
+      400,
+      `Total ticket quantity (${projectedTotal}) exceeds event maxRegistrations (${event.maxRegistrations})`
+    );
+  }
+};
+
 const listTickets = async (event) => {
   const tickets = await TicketCategory.find({ event: event._id }).sort({ createdAt: 1 });
   return tickets;
@@ -39,6 +69,7 @@ const listTickets = async (event) => {
 
 const createTicket = async (event, payload) => {
   await ensureUniqueTicketName(event._id, payload.name);
+  await ensureWithinEventMaxLimit(event, payload.quantity);
 
   const ticket = await TicketCategory.create({
     ...payload,
@@ -61,6 +92,10 @@ const updateTicket = async (event, ticketId, payload) => {
       400,
       `Ticket quantity (${payload.quantity}) cannot be less than sold tickets (${ticket.sold})`
     );
+  }
+
+  if (payload.quantity !== undefined) {
+    await ensureWithinEventMaxLimit(event, payload.quantity, ticket._id);
   }
 
   if (payload.name !== undefined) {
@@ -93,6 +128,7 @@ const deleteTicket = async (event, ticketId) => {
 };
 
 module.exports = {
+  getTotalAllocatedQuantity,
   listTickets,
   createTicket,
   updateTicket,
