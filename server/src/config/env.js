@@ -14,6 +14,19 @@ const envSchema = z.object({
   JWT_SECRET: z.string().min(16, 'JWT_SECRET must be at least 16 characters'),
   JWT_EXPIRES_IN: z.string().min(1).default('7d'),
   COOKIE_NAME: z.string().min(1).default('auth_token'),
+  SMTP_HOST: z.string().trim().optional().default(''),
+  SMTP_PORT: z.coerce.number().int().positive().optional().default(587),
+  SMTP_SECURE: z
+    .preprocess((val) => val === 'true' || val === true, z.boolean())
+    .optional()
+    .default(false),
+  SMTP_USER: z.string().trim().optional().default(''),
+  SMTP_PASS: z.string().optional().default(''),
+  SMTP_FROM: z
+    .string()
+    .trim()
+    .optional()
+    .default('Event Platform <no-reply@eventplatform.local>'),
 });
 
 const parsed = envSchema.safeParse(process.env);
