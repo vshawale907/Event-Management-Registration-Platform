@@ -1,10 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
-import { ArrowLeft, RefreshCw, Ticket } from 'lucide-react';
+import { useParams } from 'react-router-dom';
+import { Ticket } from 'lucide-react';
 import { getErrorMessage, publicApi } from '../../api';
 import LandingPreviewRenderer from '../../components/builder/LandingPreviewRenderer';
+import {
+  EventAvailabilityBanner,
+  PublicEventUnavailable,
+} from '../../components/public/EventAvailabilityBanner';
 import TicketSelector from '../../components/public/TicketSelector';
-import { Button, Spinner } from '../../components/ui';
+import { Badge, Spinner } from '../../components/ui';
 import { resolveAssetUrl } from '../../utils/assets';
 
 export default function PublicEventPage() {
@@ -50,28 +54,11 @@ export default function PublicEventPage() {
 
   if (error || !payload?.event) {
     return (
-      <div className="mx-auto max-w-xl px-4 py-16 text-center">
-        <div className="card-surface p-8">
-          <h1 className="text-xl font-bold text-ink">
-            {statusCode === 404 ? 'Event Not Found' : 'Unable to Load Event'}
-          </h1>
-          <p className="mt-2 text-sm text-ink-muted">
-            {error || 'This event may not exist or is no longer publicly available.'}
-          </p>
-          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
-            <Link to="/">
-              <Button variant="outline" leftIcon={<ArrowLeft className="h-4 w-4" />}>
-                Back Home
-              </Button>
-            </Link>
-            {statusCode !== 404 && (
-              <Button onClick={loadEvent} leftIcon={<RefreshCw className="h-4 w-4" />}>
-                Try Again
-              </Button>
-            )}
-          </div>
-        </div>
-      </div>
+      <PublicEventUnavailable
+        statusCode={statusCode}
+        message={error}
+        onRetry={loadEvent}
+      />
     );
   }
 
@@ -96,14 +83,21 @@ export default function PublicEventPage() {
                 Hosted by <strong className="text-ink">{event.organization.name}</strong>
               </span>
             </div>
-            {isRegistrationOpen && (
-              <a
-                href="#register"
-                className="text-xs font-semibold text-brand-600 hover:underline"
-              >
-                Register Now
-              </a>
-            )}
+            <div className="flex items-center gap-2.5">
+              {!isRegistrationOpen && registration?.state && (
+                <Badge status={registration.state}>
+                  {registration.state.replace('_', ' ')}
+                </Badge>
+              )}
+              {isRegistrationOpen && (
+                <a
+                  href="#register"
+                  className="text-xs font-semibold text-brand-600 hover:underline"
+                >
+                  Register Now
+                </a>
+              )}
+            </div>
           </div>
         </div>
       )}
@@ -120,7 +114,14 @@ export default function PublicEventPage() {
               <Ticket className="h-4 w-4" />
               Register for Free
             </a>
-          ) : null
+          ) : (
+            <a
+              href="#register"
+              className="inline-flex items-center gap-2 rounded-xl bg-white/15 px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-white/30 backdrop-blur-sm transition hover:bg-white/25"
+            >
+              View Registration Status
+            </a>
+          )
         }
       />
 
@@ -135,6 +136,8 @@ export default function PublicEventPage() {
               Choose a ticket category and complete your details to reserve a spot.
             </p>
           </div>
+
+          <EventAvailabilityBanner registration={registration} />
 
           <div className="card-surface p-6 sm:p-8">
             <TicketSelector
