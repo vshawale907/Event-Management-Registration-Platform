@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Link, useParams } from 'react-router-dom';
 import {
+  ArrowDown,
   ArrowLeft,
+  ArrowUp,
   ExternalLink,
   Eye,
   EyeOff,
@@ -154,6 +156,20 @@ export default function LandingBuilderPage() {
     setDirty(true);
   };
 
+  const handleMoveSection = (index, delta) => {
+    setLanding((prev) => {
+      const targetIndex = index + delta;
+      if (targetIndex < 0 || targetIndex >= prev.sections.length) {
+        return prev;
+      }
+      const next = [...prev.sections];
+      const [moved] = next.splice(index, 1);
+      next.splice(targetIndex, 0, moved);
+      return { ...prev, sections: normalizeSectionsOrder(next) };
+    });
+    setDirty(true);
+  };
+
   const ActiveSectionEditor = selectedSection
     ? SECTION_EDITORS[selectedSection.type]
     : null;
@@ -279,7 +295,7 @@ export default function LandingBuilderPage() {
                     </p>
                   ) : (
                     <ul className="mt-3 space-y-2">
-                      {landing.sections.map((section) => {
+                      {landing.sections.map((section, idx) => {
                         const selected = section.id === selectedSectionId;
                         const isVisible = section.enabled !== false;
                         return (
@@ -308,7 +324,27 @@ export default function LandingBuilderPage() {
                               </p>
                             </button>
 
-                            <div className="flex shrink-0 items-center gap-1">
+                            <div className="flex shrink-0 items-center gap-0.5">
+                              <button
+                                type="button"
+                                onClick={() => handleMoveSection(idx, -1)}
+                                disabled={idx === 0}
+                                aria-label={`Move ${section.type} up`}
+                                title="Move up"
+                                className="rounded p-1 text-ink-subtle hover:bg-white hover:text-ink disabled:opacity-30"
+                              >
+                                <ArrowUp className="h-3.5 w-3.5" />
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleMoveSection(idx, 1)}
+                                disabled={idx >= landing.sections.length - 1}
+                                aria-label={`Move ${section.type} down`}
+                                title="Move down"
+                                className="rounded p-1 text-ink-subtle hover:bg-white hover:text-ink disabled:opacity-30"
+                              >
+                                <ArrowDown className="h-3.5 w-3.5" />
+                              </button>
                               <button
                                 type="button"
                                 onClick={() => handleToggleSectionEnabled(section.id)}
