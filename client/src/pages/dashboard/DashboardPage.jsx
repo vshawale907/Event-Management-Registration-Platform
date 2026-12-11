@@ -3,6 +3,7 @@ import { Calendar, CheckCircle2, FileEdit, Users } from 'lucide-react';
 import { getErrorMessage, orgApi } from '../../api';
 import useAuth from '../../hooks/useAuth';
 import { Button, SkeletonCard, StatCard } from '../../components/ui';
+import EventSummaryPanel from '../../components/layout/EventSummaryPanel';
 
 export default function DashboardPage() {
   const { organization } = useAuth();
@@ -96,6 +97,21 @@ export default function DashboardPage() {
           </>
         )}
       </section>
+
+      <div className="grid gap-6 lg:grid-cols-2">
+        <EventSummaryPanel
+          title="Upcoming Events"
+          events={dashboard?.upcomingEvents || []}
+          loading={loading}
+          emptyMessage="No upcoming events scheduled yet."
+        />
+        <EventSummaryPanel
+          title="Past Events"
+          events={dashboard?.pastEvents || []}
+          loading={loading}
+          emptyMessage="No past events yet."
+        />
+      </div>
     </div>
   );
 }
