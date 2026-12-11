@@ -210,10 +210,46 @@ const exportParticipantsCsv = async (event, { search, ticket, from, to }) => {
   };
 };
 
+const getRegistrationTimeline = async (event, { days } = {}) => {
+  const match = { event: event._id };
+
+  if (days) {
+    const startDate = new Date(Date.now() - days * 24 * 60 * 60 * 1000);
+    match.createdAt = { $gte: startDate };
+  }
+
+  const grouped = await Registration.aggregate([
+    { $match: match },
+    {
+      $group: {
+        _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+        count: { $sum: 1 },
+      },
+    },
+    { $sort: { _id: 1 } },
+  ]);
+
+  let cumulative = 0;
+  const timeline = grouped.map((entry) => {
+    cumulative += entry.count;
+    return {
+      date: entry._id,
+      count: entry.count,
+      cumulative,
+    };
+  });
+
+  return {
+    timeline,
+    totalRegistrations: cumulative,
+  };
+};
+
 module.exports = {
   getEventStats,
   buildParticipantFilter,
   listParticipants,
   getParticipantDetail,
   exportParticipantsCsv,
+  getRegistrationTimeline,
 };

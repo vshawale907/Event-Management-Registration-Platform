@@ -17,6 +17,7 @@ const {
 const {
   listParticipantsQuerySchema,
   exportParticipantsQuerySchema,
+  timelineQuerySchema,
 } = require('../validators/manage.validator');
 
 const router = Router();
@@ -74,6 +75,13 @@ router.get(
   '/:id/stats',
   requireEventOwnership,
   asyncHandler(manageController.getEventStats)
+);
+
+router.get(
+  '/:id/stats/timeline',
+  requireEventOwnership,
+  validate({ query: timelineQuerySchema }),
+  asyncHandler(manageController.getRegistrationTimeline)
 );
 
 router.get(

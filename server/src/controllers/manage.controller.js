@@ -30,9 +30,15 @@ const exportParticipants = async (req, res) => {
   return res.status(200).send(csv);
 };
 
+const getRegistrationTimeline = async (req, res) => {
+  const result = await manageService.getRegistrationTimeline(req.event, req.query);
+  return sendSuccess(res, result);
+};
+
 module.exports = {
   getEventStats,
   listParticipants,
   getParticipantDetail,
   exportParticipants,
+  getRegistrationTimeline,
 };
