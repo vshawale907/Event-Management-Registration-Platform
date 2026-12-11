@@ -68,8 +68,22 @@ const getEventStats = async (event) => {
   };
 };
 
-const buildParticipantFilter = (eventId, { search } = {}) => {
+const buildParticipantFilter = (eventId, { search, ticket, from, to } = {}) => {
   const filter = { event: eventId };
+
+  if (ticket) {
+    filter.ticketCategory = ticket;
+  }
+
+  if (from || to) {
+    filter.createdAt = {};
+    if (from) {
+      filter.createdAt.$gte = from;
+    }
+    if (to) {
+      filter.createdAt.$lte = to;
+    }
+  }
 
   if (search) {
     const pattern = new RegExp(escapeRegex(search), 'i');
@@ -84,8 +98,8 @@ const buildParticipantFilter = (eventId, { search } = {}) => {
   return filter;
 };
 
-const listParticipants = async (event, { search, page = 1, limit = 20 }) => {
-  const filter = buildParticipantFilter(event._id, { search });
+const listParticipants = async (event, { search, ticket, from, to, page = 1, limit = 20 }) => {
+  const filter = buildParticipantFilter(event._id, { search, ticket, from, to });
   const skip = (page - 1) * limit;
 
   const [participants, total] = await Promise.all([
