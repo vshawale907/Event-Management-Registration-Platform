@@ -167,8 +167,17 @@ const listEventsQuerySchema = z.object({
   limit: z.coerce.number().int().min(1).max(100).default(20),
 });
 
+const eventStatusActionSchema = z.object({
+  action: z.enum(['publish', 'unpublish', 'close', 'cancel'], {
+    errorMap: () => ({
+      message: 'Action must be one of: publish, unpublish, close, cancel',
+    }),
+  }),
+});
+
 module.exports = {
   createEventSchema,
   updateEventSchema,
   listEventsQuerySchema,
+  eventStatusActionSchema,
 };

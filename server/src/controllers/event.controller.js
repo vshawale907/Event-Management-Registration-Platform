@@ -30,6 +30,11 @@ const deleteEvent = async (req, res) => {
   return sendSuccess(res, { message: 'Event deleted successfully' });
 };
 
+const updateEventStatus = async (req, res) => {
+  const event = await eventService.updateEventStatus(req.event, req.body.action);
+  return sendSuccess(res, { event });
+};
+
 module.exports = {
   createEvent,
   listEvents,
@@ -37,4 +42,5 @@ module.exports = {
   updateEvent,
   uploadMedia,
   deleteEvent,
+  updateEventStatus,
 };

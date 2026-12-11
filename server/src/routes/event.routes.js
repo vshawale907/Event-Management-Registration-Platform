@@ -11,6 +11,7 @@ const {
   createEventSchema,
   updateEventSchema,
   listEventsQuerySchema,
+  eventStatusActionSchema,
 } = require('../validators/event.validator');
 
 const router = Router();
@@ -45,6 +46,13 @@ router.post(
     { name: 'images', maxCount: 10 },
   ]),
   asyncHandler(eventController.uploadMedia)
+);
+
+router.patch(
+  '/:id/status',
+  requireEventOwnership,
+  validate({ body: eventStatusActionSchema }),
+  asyncHandler(eventController.updateEventStatus)
 );
 
 router.delete(

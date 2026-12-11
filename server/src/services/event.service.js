@@ -9,6 +9,7 @@ const { assertEventScheduleConsistency } = require('../utils/eventSchedule');
 const { toPublicUploadPath, removeUploadedFile } = require('../middleware/upload');
 const { getTotalAllocatedQuantity } = require('./ticket.service');
 const { seedDefaultForm } = require('./form.service');
+const { generateUniqueEventSlug } = require('../utils/slug');
 
 const MAX_GALLERY_IMAGES = 10;
 
@@ -192,10 +193,68 @@ const deleteEvent = async (event) => {
   }
 };
 
+const updateEventStatus = async (event, action) => {
+  switch (action) {
+    case 'publish': {
+      if (event.isTakenDown) {
+        throw new AppError(
+          403,
+          'Event has been taken down by an administrator and cannot be published'
+        );
+      }
+      if (event.status === 'cancelled') {
+        throw new AppError(400, 'Cancelled events cannot be published');
+      }
+      const hasTicket = await TicketCategory.exists({ event: event._id });
+      if (!hasTicket) {
+        throw new AppError(
+          400,
+          'Add at least one ticket category before publishing the event'
+        );
+      }
+      if (!event.slug) {
+        event.slug = await generateUniqueEventSlug(event.name, event._id);
+      }
+      event.status = 'published';
+      break;
+    }
+    case 'unpublish': {
+      if (event.status === 'cancelled') {
+        throw new AppError(400, 'Cancelled events cannot be unpublished');
+      }
+      if (event.status === 'draft') {
+        throw new AppError(400, 'Event is already in draft status');
+      }
+      event.status = 'draft';
+      break;
+    }
+    case 'close': {
+      if (event.status !== 'published') {
+        throw new AppError(400, 'Only published events can be closed');
+      }
+      event.status = 'closed';
+      break;
+    }
+    case 'cancel': {
+      if (event.status === 'cancelled') {
+        throw new AppError(400, 'Event is already cancelled');
+      }
+      event.status = 'cancelled';
+      break;
+    }
+    default:
+      throw new AppError(400, 'Unsupported status action');
+  }
+
+  await event.save();
+  return event;
+};
+
 module.exports = {
   createEvent,
   listOrgEvents,
   updateEvent,
   uploadEventMedia,
   deleteEvent,
+  updateEventStatus,
 };
