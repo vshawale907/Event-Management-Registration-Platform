@@ -7,6 +7,7 @@ import HomePage from '../pages/HomePage';
 import PlaceholderPage from '../pages/PlaceholderPage';
 import LoginPage from '../pages/auth/LoginPage';
 import SignupPage from '../pages/auth/SignupPage';
+import DashboardPage from '../pages/dashboard/DashboardPage';
 
 export default function AppRouter() {
   return (
@@ -51,7 +52,7 @@ export default function AppRouter() {
         <Route element={<DashboardLayout />}>
           <Route
             path="/dashboard"
-            element={<PlaceholderPage title="Dashboard" description="Organization totals, upcoming events & recent registrations." />}
+            element={<DashboardPage />}
           />
           <Route
             path="/events"

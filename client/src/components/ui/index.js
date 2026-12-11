@@ -7,3 +7,4 @@ export { default as Spinner } from './Spinner';
 export { default as Skeleton, SkeletonCard, SkeletonTable } from './Skeleton';
 export { default as EmptyState } from './EmptyState';
 export { default as Badge } from './Badge';
+export { default as StatCard } from './StatCard';

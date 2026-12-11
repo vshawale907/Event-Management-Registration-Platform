@@ -1,0 +1,101 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Calendar, CheckCircle2, FileEdit, Users } from 'lucide-react';
+import { getErrorMessage, orgApi } from '../../api';
+import useAuth from '../../hooks/useAuth';
+import { Button, SkeletonCard, StatCard } from '../../components/ui';
+
+export default function DashboardPage() {
+  const { organization } = useAuth();
+  const [dashboard, setDashboard] = useState(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  const fetchDashboard = useCallback(async () => {
+    setLoading(true);
+    setError('');
+    try {
+      const data = await orgApi.getDashboard();
+      setDashboard(data);
+    } catch (err) {
+      setError(getErrorMessage(err, 'Failed to load dashboard overview'));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchDashboard();
+  }, [fetchDashboard]);
+
+  const totals = dashboard?.totals || {
+    totalEvents: 0,
+    activeEvents: 0,
+    draftEvents: 0,
+    publishedEvents: 0,
+    closedEvents: 0,
+    cancelledEvents: 0,
+    totalRegistrations: 0,
+  };
+
+  return (
+    <div className="space-y-6">
+      <div>
+        <h1 className="text-2xl font-bold text-ink">
+          Welcome back, {organization?.name || 'Organizer'}
+        </h1>
+        <p className="mt-1 text-sm text-ink-muted">
+          Track active events, registrations, and upcoming schedules at a glance.
+        </p>
+      </div>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+        >
+          <span>{error}</span>
+          <Button size="sm" variant="outline" onClick={fetchDashboard}>
+            Retry
+          </Button>
+        </div>
+      )}
+
+      <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+        {loading ? (
+          Array.from({ length: 4 }).map((_, idx) => <SkeletonCard key={idx} />)
+        ) : (
+          <>
+            <StatCard
+              label="Total Events"
+              value={totals.totalEvents}
+              hint={`${totals.closedEvents} closed · ${totals.cancelledEvents} cancelled`}
+              icon={Calendar}
+              tone="brand"
+            />
+            <StatCard
+              label="Active Events"
+              value={totals.activeEvents}
+              hint={`${totals.publishedEvents} published overall`}
+              icon={CheckCircle2}
+              tone="emerald"
+            />
+            <StatCard
+              label="Total Registrations"
+              value={totals.totalRegistrations}
+              hint="Across all organization events"
+              icon={Users}
+              tone="brand"
+            />
+            <StatCard
+              label="Draft Events"
+              value={totals.draftEvents}
+              hint="Waiting to be published"
+              icon={FileEdit}
+              tone="amber"
+            />
+          </>
+        )}
+      </section>
+    </div>
+  );
+}
