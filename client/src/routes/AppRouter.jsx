@@ -12,6 +12,7 @@ import EventsListPage from '../pages/events/EventsListPage';
 import CreateEventPage from '../pages/events/CreateEventPage';
 import TicketsPage from '../pages/events/TicketsPage';
 import FormBuilderPage from '../pages/events/FormBuilderPage';
+import LandingBuilderPage from '../pages/events/LandingBuilderPage';
 
 export default function AppRouter() {
   return (
@@ -80,7 +81,7 @@ export default function AppRouter() {
           />
           <Route
             path="/events/:id/landing"
-            element={<PlaceholderPage title="Landing Page Builder" description="No-code landing page editor with live preview." />}
+            element={<LandingBuilderPage />}
           />
         </Route>
 
