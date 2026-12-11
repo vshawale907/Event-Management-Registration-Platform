@@ -11,7 +11,18 @@ const listEvents = async (req, res) => {
   return sendSuccess(res, result);
 };
 
+const getEvent = (req, res) => {
+  return sendSuccess(res, { event: req.event });
+};
+
+const updateEvent = async (req, res) => {
+  const event = await eventService.updateEvent(req.event, req.body);
+  return sendSuccess(res, { event });
+};
+
 module.exports = {
   createEvent,
   listEvents,
+  getEvent,
+  updateEvent,
 };

@@ -1,4 +1,5 @@
 const Event = require('../models/Event');
+const AppError = require('../utils/AppError');
 const { escapeRegex } = require('../utils/regex');
 
 const createEvent = async (orgId, payload) => {
@@ -41,7 +42,59 @@ const listOrgEvents = async (orgId, { status, search, page = 1, limit = 20 }) =>
   };
 };
 
+const updateEvent = async (event, payload) => {
+  if (
+    payload.maxRegistrations !== undefined &&
+    payload.maxRegistrations !== null &&
+    payload.maxRegistrations < event.registrationsCount
+  ) {
+    throw new AppError(
+      400,
+      `Max registrations (${payload.maxRegistrations}) cannot be less than current registrations (${event.registrationsCount})`
+    );
+  }
+
+  if (payload.organizer) {
+    event.organizer = {
+      ...(event.organizer ? event.organizer.toObject() : {}),
+      ...payload.organizer,
+    };
+  }
+
+  if (payload.contact) {
+    event.contact = {
+      ...(event.contact ? event.contact.toObject() : {}),
+      ...payload.contact,
+    };
+  }
+
+  const updatableFields = [
+    'name',
+    'description',
+    'category',
+    'date',
+    'startTime',
+    'endTime',
+    'venue',
+    'mode',
+    'videoUrl',
+    'registrationStart',
+    'registrationEnd',
+    'maxRegistrations',
+  ];
+
+  for (const field of updatableFields) {
+    if (payload[field] !== undefined) {
+      event[field] = payload[field];
+    }
+  }
+
+  await event.save();
+  return event;
+};
+
 module.exports = {
   createEvent,
   listOrgEvents,
+  updateEvent,
 };
