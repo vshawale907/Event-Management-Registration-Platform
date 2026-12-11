@@ -42,7 +42,26 @@ const seedDefaultForm = async (eventId) => {
   return form;
 };
 
+const getFormByEvent = async (eventId) => {
+  const existing = await RegistrationForm.findOne({ event: eventId });
+  if (existing) {
+    return existing;
+  }
+  return seedDefaultForm(eventId);
+};
+
+const updateFormByEvent = async (eventId, fields) => {
+  const form = await RegistrationForm.findOneAndUpdate(
+    { event: eventId },
+    { $set: { fields } },
+    { upsert: true, new: true, runValidators: true }
+  );
+  return form;
+};
+
 module.exports = {
   DEFAULT_FORM_FIELDS,
   seedDefaultForm,
+  getFormByEvent,
+  updateFormByEvent,
 };

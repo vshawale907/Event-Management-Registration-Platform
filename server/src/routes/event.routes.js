@@ -5,6 +5,7 @@ const validate = require('../middleware/validate');
 const { requireEventOwnership } = require('../middleware/ownership');
 const { uploadFields } = require('../middleware/upload');
 const ticketRoutes = require('./ticket.routes');
+const formRoutes = require('./form.routes');
 const {
   createEventSchema,
   updateEventSchema,
@@ -52,5 +53,6 @@ router.delete(
 );
 
 router.use('/:id/tickets', requireEventOwnership, ticketRoutes);
+router.use('/:id/form', requireEventOwnership, formRoutes);
 
 module.exports = router;
