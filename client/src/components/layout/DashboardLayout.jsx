@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { Menu } from 'lucide-react';
 import Sidebar from './Sidebar';
@@ -7,9 +7,26 @@ import UserMenu from './UserMenu';
 export default function DashboardLayout() {
   const [sidebarOpen, setSidebarOpen] = useState(false);
 
+  useEffect(() => {
+    if (!sidebarOpen) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setSidebarOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [sidebarOpen]);
+
   return (
     <div className="flex min-h-screen bg-surface-muted text-ink">
-      <aside className="hidden w-64 shrink-0 border-r border-surface-border bg-surface lg:block">
+      <a href="#dashboard-main" className="skip-link">
+        Skip to main content
+      </a>
+      <aside
+        aria-label="Workspace sidebar"
+        className="hidden w-64 shrink-0 border-r border-surface-border bg-surface lg:block"
+      >
         <div className="sticky top-0 h-screen">
           <Sidebar />
         </div>
@@ -34,6 +51,7 @@ export default function DashboardLayout() {
             type="button"
             onClick={() => setSidebarOpen(true)}
             aria-label="Open sidebar"
+            aria-expanded={sidebarOpen}
             className="rounded-lg p-2 text-ink-muted hover:bg-surface-subtle lg:hidden"
           >
             <Menu className="h-5 w-5" />
@@ -49,7 +67,7 @@ export default function DashboardLayout() {
           </div>
         </header>
 
-        <main className="flex-1 p-4 sm:p-6 lg:p-8">
+        <main id="dashboard-main" className="flex-1 p-4 sm:p-6 lg:p-8" tabIndex={-1}>
           <Outlet />
         </main>
       </div>

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, Outlet } from 'react-router-dom';
 import { CalendarDays, Menu, X } from 'lucide-react';
 import useAuth from '../../hooks/useAuth';
@@ -8,8 +8,22 @@ export default function PublicLayout() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const { isAuthenticated } = useAuth();
 
+  useEffect(() => {
+    if (!mobileOpen) return undefined;
+    const handleKeyDown = (e) => {
+      if (e.key === 'Escape') {
+        setMobileOpen(false);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [mobileOpen]);
+
   return (
     <div className="flex min-h-screen flex-col bg-surface-muted text-ink">
+      <a href="#main-content" className="skip-link">
+        Skip to main content
+      </a>
       <header className="sticky top-0 z-30 border-b border-surface-border bg-surface/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
           <Link to="/" className="flex items-center gap-2.5 font-bold text-ink">
@@ -19,7 +33,10 @@ export default function PublicLayout() {
             <span className="text-lg tracking-tight">EventCraft</span>
           </Link>
 
-          <nav className="hidden items-center gap-6 text-sm font-medium md:flex">
+          <nav
+            aria-label="Primary navigation"
+            className="hidden items-center gap-6 text-sm font-medium md:flex"
+          >
             <Link to="/" className="text-ink-muted transition hover:text-ink">
               Home
             </Link>
@@ -52,6 +69,8 @@ export default function PublicLayout() {
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
             aria-label="Toggle navigation menu"
+            aria-expanded={mobileOpen}
+            aria-controls="public-mobile-nav"
             className="rounded-lg p-2 text-ink-muted hover:bg-surface-subtle md:hidden"
           >
             {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
@@ -59,7 +78,11 @@ export default function PublicLayout() {
         </div>
 
         {mobileOpen && (
-          <nav className="border-t border-surface-border bg-surface px-4 py-3 md:hidden">
+          <nav
+            id="public-mobile-nav"
+            aria-label="Mobile navigation"
+            className="border-t border-surface-border bg-surface px-4 py-3 md:hidden"
+          >
             <div className="flex flex-col gap-2 text-sm font-medium">
               <Link
                 to="/"
@@ -99,7 +122,7 @@ export default function PublicLayout() {
         )}
       </header>
 
-      <main className="flex-1">
+      <main id="main-content" className="flex-1" tabIndex={-1}>
         <Outlet />
       </main>
 
