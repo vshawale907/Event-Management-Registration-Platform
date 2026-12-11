@@ -8,6 +8,7 @@ import PlaceholderPage from '../pages/PlaceholderPage';
 import LoginPage from '../pages/auth/LoginPage';
 import SignupPage from '../pages/auth/SignupPage';
 import DashboardPage from '../pages/dashboard/DashboardPage';
+import EventsListPage from '../pages/events/EventsListPage';
 
 export default function AppRouter() {
   return (
@@ -56,7 +57,7 @@ export default function AppRouter() {
           />
           <Route
             path="/events"
-            element={<PlaceholderPage title="Events" description="All organization events." />}
+            element={<EventsListPage />}
           />
           <Route
             path="/events/new"
