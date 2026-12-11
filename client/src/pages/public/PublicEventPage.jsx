@@ -3,6 +3,7 @@ import { useParams } from 'react-router-dom';
 import { Ticket } from 'lucide-react';
 import { getErrorMessage, publicApi } from '../../api';
 import LandingPreviewRenderer from '../../components/builder/LandingPreviewRenderer';
+import DynamicForm from '../../components/forms/DynamicForm';
 import {
   EventAvailabilityBanner,
   PublicEventUnavailable,
@@ -11,12 +12,18 @@ import TicketSelector from '../../components/public/TicketSelector';
 import { Badge, Spinner } from '../../components/ui';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
 import { resolveAssetUrl } from '../../utils/assets';
+import {
+  buildInitialDynamicAnswers,
+  validateDynamicFormAnswers,
+} from '../../utils/dynamicFormValidation';
 
 export default function PublicEventPage() {
   const { slug } = useParams();
 
   const [payload, setPayload] = useState(null);
   const [selectedTicketId, setSelectedTicketId] = useState('');
+  const [answers, setAnswers] = useState({});
+  const [fieldErrors, setFieldErrors] = useState({});
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusCode, setStatusCode] = useState(null);
@@ -32,6 +39,8 @@ export default function PublicEventPage() {
         (t) => !t.isSoldOut && Number(t.remaining ?? 0) > 0
       );
       setSelectedTicketId(firstAvailable?._id || '');
+      setAnswers(buildInitialDynamicAnswers(data.form?.fields || []));
+      setFieldErrors({});
     } catch (err) {
       setStatusCode(err?.response?.status || null);
       setError(getErrorMessage(err, 'Failed to load event'));
@@ -85,9 +94,46 @@ export default function PublicEventPage() {
     );
   }
 
-  const { event, landing, tickets = [], registration } = payload;
+  const { event, landing, tickets = [], form, registration } = payload;
+  const formFields = form?.fields || [];
   const orgLogoUrl = resolveAssetUrl(event.organization?.logo);
   const isRegistrationOpen = Boolean(registration?.isOpen);
+
+  const handleAnswerChange = (key, value) => {
+    setAnswers((prev) => ({ ...prev, [key]: value }));
+    setFieldErrors((prev) => {
+      if (!prev[key] && !prev[`answers.${key}`]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      delete next[`answers.${key}`];
+      return next;
+    });
+  };
+
+  const handleSelectTicket = (ticketId) => {
+    setSelectedTicketId(ticketId);
+    setFieldErrors((prev) => {
+      if (!prev.ticketCategoryId) return prev;
+      const next = { ...prev };
+      delete next.ticketCategoryId;
+      return next;
+    });
+  };
+
+  const validateRegistrationForm = () => {
+    const nextErrors = validateDynamicFormAnswers(formFields, answers);
+    if (!selectedTicketId) {
+      nextErrors.ticketCategoryId = 'Please select a ticket category.';
+    }
+    setFieldErrors(nextErrors);
+    return Object.keys(nextErrors).length === 0;
+  };
+
+  const handleFormSubmit = (e) => {
+    e.preventDefault();
+    if (!isRegistrationOpen) return;
+    validateRegistrationForm();
+  };
 
   return (
     <div>
@@ -162,14 +208,28 @@ export default function PublicEventPage() {
 
           <EventAvailabilityBanner registration={registration} />
 
-          <div className="card-surface p-6 sm:p-8">
+          <div className="card-surface space-y-8 p-6 sm:p-8">
             <TicketSelector
               tickets={tickets}
               selectedTicketId={selectedTicketId}
-              onSelect={setSelectedTicketId}
+              onSelect={handleSelectTicket}
               disabled={!isRegistrationOpen}
+              error={fieldErrors.ticketCategoryId}
               overallRemainingSeats={registration?.remainingSeats}
             />
+
+            <div className="border-t border-surface-border pt-6">
+              <h3 className="mb-4 text-base font-bold text-ink">Attendee Information</h3>
+              <DynamicForm
+                fields={formFields}
+                values={answers}
+                onChange={handleAnswerChange}
+                errors={fieldErrors}
+                disabled={!isRegistrationOpen}
+                onSubmit={handleFormSubmit}
+                submitLabel="Complete Free Registration"
+              />
+            </div>
           </div>
         </div>
       </section>
