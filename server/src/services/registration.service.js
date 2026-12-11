@@ -1,10 +1,44 @@
 const Event = require('../models/Event');
 const TicketCategory = require('../models/TicketCategory');
+const RegistrationForm = require('../models/RegistrationForm');
 const Registration = require('../models/Registration');
 const AppError = require('../utils/AppError');
 const { generateRegistrationId } = require('../utils/registrationId');
+const { validateDynamicAnswers } = require('../validators/registration.validator');
 
 const MAX_ID_ATTEMPTS = 5;
+
+const assertEventAcceptingRegistrations = (event, now = new Date()) => {
+  if (!event || event.status === 'draft' || event.isTakenDown || !event.org || !event.org.isActive) {
+    throw new AppError(404, 'Event not found');
+  }
+
+  if (event.status === 'cancelled') {
+    throw new AppError(400, 'This event has been cancelled');
+  }
+
+  if (event.status === 'closed') {
+    throw new AppError(400, 'Registrations are closed for this event');
+  }
+
+  if (event.status !== 'published') {
+    throw new AppError(400, 'Event is not accepting registrations');
+  }
+
+  if (
+    event.registrationStart &&
+    now.getTime() < new Date(event.registrationStart).getTime()
+  ) {
+    throw new AppError(400, 'Registrations have not opened yet');
+  }
+
+  if (
+    event.registrationEnd &&
+    now.getTime() > new Date(event.registrationEnd).getTime()
+  ) {
+    throw new AppError(400, 'Registration window has ended');
+  }
+};
 
 const reserveSeatAtomically = async (eventId, ticketCategoryId) => {
   const reservedTicket = await TicketCategory.findOneAndUpdate(
@@ -114,8 +148,56 @@ const createRegistrationRecord = async ({
   throw new AppError(500, 'Could not generate a unique registration ID. Please retry.');
 };
 
+const registerForEvent = async (slug, { ticketCategoryId, answers: rawAnswers }) => {
+  const normalizedSlug = String(slug || '').trim().toLowerCase();
+  const event = await Event.findOne({ slug: normalizedSlug }).populate(
+    'org',
+    'name logo isActive'
+  );
+
+  assertEventAcceptingRegistrations(event);
+
+  const form = await RegistrationForm.findOne({ event: event._id });
+  const { answers, participant } = validateDynamicAnswers(
+    form?.fields || [],
+    rawAnswers
+  );
+
+  const alreadyRegistered = await Registration.exists({
+    event: event._id,
+    'participant.email': participant.email,
+  });
+  if (alreadyRegistered) {
+    throw new AppError(409, 'This email is already registered for this event');
+  }
+
+  const { reservedTicket } = await reserveSeatAtomically(event._id, ticketCategoryId);
+
+  let registration;
+  try {
+    registration = await createRegistrationRecord({
+      eventId: event._id,
+      ticketCategoryId: reservedTicket._id,
+      answers,
+      participant,
+    });
+  } catch (err) {
+    await releaseReservedSeat(event._id, reservedTicket._id);
+    throw err;
+  }
+
+  return {
+    registration,
+    event,
+    ticketCategory: reservedTicket,
+    organization: event.org,
+  };
+};
+
 module.exports = {
+  assertEventAcceptingRegistrations,
   reserveSeatAtomically,
   releaseReservedSeat,
   createRegistrationRecord,
+  registerForEvent,
 };
