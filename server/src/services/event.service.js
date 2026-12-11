@@ -2,6 +2,9 @@ const Event = require('../models/Event');
 const AppError = require('../utils/AppError');
 const { escapeRegex } = require('../utils/regex');
 const { assertEventScheduleConsistency } = require('../utils/eventSchedule');
+const { toPublicUploadPath, removeUploadedFile } = require('../middleware/upload');
+
+const MAX_GALLERY_IMAGES = 10;
 
 const createEvent = async (orgId, payload) => {
   assertEventScheduleConsistency(payload);
@@ -104,8 +107,57 @@ const updateEvent = async (event, payload) => {
   return event;
 };
 
+const uploadEventMedia = async (event, files = {}) => {
+  const bannerFile = files.banner?.[0];
+  const logoFile = files.logo?.[0];
+  const galleryFiles = files.images || [];
+
+  if (!bannerFile && !logoFile && galleryFiles.length === 0) {
+    throw new AppError(
+      400,
+      'Please upload at least one image (banner, logo, or images)'
+    );
+  }
+
+  if (event.images.length + galleryFiles.length > MAX_GALLERY_IMAGES) {
+    throw new AppError(
+      400,
+      `Maximum ${MAX_GALLERY_IMAGES} gallery images are allowed per event`
+    );
+  }
+
+  const oldFilesToRemove = [];
+
+  if (bannerFile) {
+    if (event.banner) {
+      oldFilesToRemove.push(event.banner);
+    }
+    event.banner = toPublicUploadPath(bannerFile);
+  }
+
+  if (logoFile) {
+    if (event.logo) {
+      oldFilesToRemove.push(event.logo);
+    }
+    event.logo = toPublicUploadPath(logoFile);
+  }
+
+  if (galleryFiles.length > 0) {
+    event.images.push(...galleryFiles.map(toPublicUploadPath));
+  }
+
+  await event.save();
+
+  for (const oldPath of oldFilesToRemove) {
+    removeUploadedFile(oldPath);
+  }
+
+  return event;
+};
+
 module.exports = {
   createEvent,
   listOrgEvents,
   updateEvent,
+  uploadEventMedia,
 };

@@ -20,9 +20,15 @@ const updateEvent = async (req, res) => {
   return sendSuccess(res, { event });
 };
 
+const uploadMedia = async (req, res) => {
+  const event = await eventService.uploadEventMedia(req.event, req.files);
+  return sendSuccess(res, { event });
+};
+
 module.exports = {
   createEvent,
   listEvents,
   getEvent,
   updateEvent,
+  uploadMedia,
 };

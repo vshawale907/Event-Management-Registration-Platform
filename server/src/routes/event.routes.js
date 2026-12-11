@@ -3,6 +3,7 @@ const eventController = require('../controllers/event.controller');
 const asyncHandler = require('../utils/asyncHandler');
 const validate = require('../middleware/validate');
 const { requireEventOwnership } = require('../middleware/ownership');
+const { uploadFields } = require('../middleware/upload');
 const {
   createEventSchema,
   updateEventSchema,
@@ -30,6 +31,17 @@ router.put(
   requireEventOwnership,
   validate({ body: updateEventSchema }),
   asyncHandler(eventController.updateEvent)
+);
+
+router.post(
+  '/:id/media',
+  requireEventOwnership,
+  uploadFields([
+    { name: 'banner', maxCount: 1 },
+    { name: 'logo', maxCount: 1 },
+    { name: 'images', maxCount: 10 },
+  ]),
+  asyncHandler(eventController.uploadMedia)
 );
 
 module.exports = router;
