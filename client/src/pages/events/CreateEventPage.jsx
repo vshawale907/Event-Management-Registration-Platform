@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { eventsApi, getErrorMessage, getFieldErrors } from '../../api';
 import useAuth from '../../hooks/useAuth';
+import useToast from '../../hooks/useToast';
 import {
   validateEventDetails,
   validateEventMedia,
@@ -12,6 +14,7 @@ import { Button } from '../../components/ui';
 import EventDetailsStep from '../../components/forms/EventDetailsStep';
 import EventMediaStep from '../../components/forms/EventMediaStep';
 import EventOrganizerStep from '../../components/forms/EventOrganizerStep';
+import EventReviewStep from '../../components/forms/EventReviewStep';
 
 const WIZARD_STEPS = [
   { id: 'details', title: 'Event Details', subtitle: 'Title, schedule, venue & limits' },
@@ -39,6 +42,8 @@ const INITIAL_FORM_STATE = {
 
 export default function CreateEventPage() {
   const { organization } = useAuth();
+  const toast = useToast();
+  const navigate = useNavigate();
 
   const [step, setStep] = useState(0);
   const [values, setValues] = useState(INITIAL_FORM_STATE);
@@ -52,6 +57,7 @@ export default function CreateEventPage() {
   });
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
+  const [submitting, setSubmitting] = useState(false);
 
   const mediaRef = useRef(media);
   useEffect(() => {
@@ -212,6 +218,114 @@ export default function CreateEventPage() {
     setStep((prev) => Math.max(0, prev - 1));
   };
 
+  const resolveStepForField = (field) => {
+    if (field === 'videoUrl' || field === 'banner' || field === 'logo' || field === 'images') {
+      return 1;
+    }
+    if (field.startsWith('organizer.') || field.startsWith('contact.')) {
+      return 2;
+    }
+    return 0;
+  };
+
+  const handleSubmit = async () => {
+    setFormError('');
+
+    const step0Errors = validateEventDetails(values);
+    if (Object.keys(step0Errors).length > 0) {
+      setFieldErrors(step0Errors);
+      setStep(0);
+      return;
+    }
+    const step1Errors = validateEventMedia(values, media);
+    if (Object.keys(step1Errors).length > 0) {
+      setFieldErrors(step1Errors);
+      setStep(1);
+      return;
+    }
+    const step2Errors = validateEventOrganizer(values);
+    if (Object.keys(step2Errors).length > 0) {
+      setFieldErrors(step2Errors);
+      setStep(2);
+      return;
+    }
+
+    setSubmitting(true);
+    let createdEvent;
+
+    try {
+      const payload = {
+        name: values.name.trim(),
+        category: values.category.trim(),
+        description: values.description.trim(),
+        date: values.date,
+        startTime: values.startTime,
+        endTime: values.endTime,
+        mode: values.mode,
+        venue: values.venue.trim(),
+        videoUrl: values.videoUrl.trim(),
+        maxRegistrations: values.maxRegistrations
+          ? Number(values.maxRegistrations)
+          : null,
+        registrationStart: values.registrationStart
+          ? new Date(values.registrationStart).toISOString()
+          : null,
+        registrationEnd: values.registrationEnd
+          ? new Date(values.registrationEnd).toISOString()
+          : null,
+        organizer: {
+          name: values.organizer.name.trim(),
+          email: values.organizer.email.trim(),
+          phone: values.organizer.phone.trim(),
+        },
+        contact: {
+          email: values.contact.email.trim(),
+          phone: values.contact.phone.trim(),
+        },
+      };
+
+      const data = await eventsApi.createEvent(payload);
+      createdEvent = data.event;
+    } catch (error) {
+      const mapped = getFieldErrors(error);
+      if (Object.keys(mapped).length > 0) {
+        setFieldErrors(mapped);
+        setStep(resolveStepForField(Object.keys(mapped)[0]));
+      }
+      setFormError(getErrorMessage(error, 'Failed to create event'));
+      setSubmitting(false);
+      return;
+    }
+
+    const hasMediaFiles =
+      Boolean(media.bannerFile) ||
+      Boolean(media.logoFile) ||
+      media.galleryFiles.length > 0;
+
+    if (hasMediaFiles) {
+      try {
+        const mediaForm = new FormData();
+        if (media.bannerFile) mediaForm.append('banner', media.bannerFile);
+        if (media.logoFile) mediaForm.append('logo', media.logoFile);
+        for (const file of media.galleryFiles) {
+          mediaForm.append('images', file);
+        }
+        await eventsApi.uploadEventMedia(createdEvent._id, mediaForm);
+      } catch (mediaErr) {
+        toast.warning(
+          `Event created, but media upload failed: ${getErrorMessage(mediaErr)}`
+        );
+        setSubmitting(false);
+        navigate(`/events/${createdEvent._id}/manage`, { replace: true });
+        return;
+      }
+    }
+
+    setSubmitting(false);
+    toast.success('Event created! Now add free ticket categories.');
+    navigate(`/events/${createdEvent._id}/tickets`, { replace: true });
+  };
+
   const isLastStep = step === WIZARD_STEPS.length - 1;
 
   return (
@@ -329,16 +443,18 @@ export default function CreateEventPage() {
           />
         )}
         {step === 3 && (
-          <div className="text-sm text-ink-muted">
-            Ready to review {values.name || 'your event'}.
-          </div>
+          <EventReviewStep
+            values={values}
+            media={media}
+            onEditStep={(target) => setStep(target)}
+          />
         )}
 
         <div className="mt-8 flex items-center justify-between border-t border-surface-border pt-5">
           <Button
             variant="outline"
             onClick={handleBack}
-            disabled={step === 0}
+            disabled={step === 0 || submitting}
             leftIcon={<ArrowLeft className="h-4 w-4" />}
           >
             Back
@@ -352,7 +468,9 @@ export default function CreateEventPage() {
               Continue
             </Button>
           ) : (
-            <Button onClick={() => {}}>Create Draft Event</Button>
+            <Button loading={submitting} onClick={handleSubmit}>
+              Create Draft Event
+            </Button>
           )}
         </div>
       </div>
