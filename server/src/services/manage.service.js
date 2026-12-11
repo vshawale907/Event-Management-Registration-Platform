@@ -67,6 +67,31 @@ const getEventStats = async (event) => {
   };
 };
 
+const listParticipants = async (event, { page = 1, limit = 20 }) => {
+  const filter = { event: event._id };
+  const skip = (page - 1) * limit;
+
+  const [participants, total] = await Promise.all([
+    Registration.find(filter)
+      .sort({ createdAt: -1 })
+      .skip(skip)
+      .limit(limit)
+      .populate('ticketCategory', 'name'),
+    Registration.countDocuments(filter),
+  ]);
+
+  return {
+    participants,
+    pagination: {
+      total,
+      page,
+      limit,
+      totalPages: Math.ceil(total / limit) || 1,
+    },
+  };
+};
+
 module.exports = {
   getEventStats,
+  listParticipants,
 };

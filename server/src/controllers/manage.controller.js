@@ -6,6 +6,12 @@ const getEventStats = async (req, res) => {
   return sendSuccess(res, stats);
 };
 
+const listParticipants = async (req, res) => {
+  const result = await manageService.listParticipants(req.event, req.query);
+  return sendSuccess(res, result);
+};
+
 module.exports = {
   getEventStats,
+  listParticipants,
 };
