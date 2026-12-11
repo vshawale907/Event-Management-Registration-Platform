@@ -1,5 +1,6 @@
 const { Router } = require('express');
 const eventController = require('../controllers/event.controller');
+const manageController = require('../controllers/manage.controller');
 const asyncHandler = require('../utils/asyncHandler');
 const validate = require('../middleware/validate');
 const { requireEventOwnership } = require('../middleware/ownership');
@@ -64,5 +65,11 @@ router.delete(
 router.use('/:id/tickets', requireEventOwnership, ticketRoutes);
 router.use('/:id/form', requireEventOwnership, formRoutes);
 router.use('/:id/landing', requireEventOwnership, landingRoutes);
+
+router.get(
+  '/:id/stats',
+  requireEventOwnership,
+  asyncHandler(manageController.getEventStats)
+);
 
 module.exports = router;
