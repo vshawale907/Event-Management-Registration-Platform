@@ -12,6 +12,7 @@ import {
 import { eventsApi, getErrorMessage } from '../../api';
 import useToast from '../../hooks/useToast';
 import { Badge, Button, Modal } from '../ui';
+import CopyPublicLinkButton from './CopyPublicLinkButton';
 
 const STATUS_DESCRIPTIONS = {
   draft: 'Only visible to your organization. Publish to generate a public link.',
@@ -77,15 +78,18 @@ export default function PublishControls({
 
         <div className="flex flex-wrap items-center gap-2">
           {hasPublicUrl && (
-            <Link to={`/events/${event.slug}`} target="_blank" rel="noreferrer">
-              <Button
-                size="sm"
-                variant="outline"
-                rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
-              >
-                Open Public Page
-              </Button>
-            </Link>
+            <>
+              <Link to={`/events/${event.slug}`} target="_blank" rel="noreferrer">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  rightIcon={<ExternalLink className="h-3.5 w-3.5" />}
+                >
+                  Open Public Page
+                </Button>
+              </Link>
+              <CopyPublicLinkButton slug={event.slug} />
+            </>
           )}
 
           {extraActions}

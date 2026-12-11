@@ -18,6 +18,7 @@ import {
   Input,
   SkeletonTable,
 } from '../../components/ui';
+import CopyPublicLinkButton from '../../components/events/CopyPublicLinkButton';
 
 const STATUS_TABS = [
   { value: '', label: 'All' },
@@ -273,15 +274,18 @@ export default function EventsListPage() {
                       Landing
                     </Link>
                     {event.status === 'published' && event.slug && !event.isTakenDown && (
-                      <Link
-                        to={`/events/${event.slug}`}
-                        target="_blank"
-                        rel="noreferrer"
-                        className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
-                      >
-                        <span>Public</span>
-                        <ExternalLink className="h-3 w-3" />
-                      </Link>
+                      <>
+                        <CopyPublicLinkButton slug={event.slug} compact />
+                        <Link
+                          to={`/events/${event.slug}`}
+                          target="_blank"
+                          rel="noreferrer"
+                          className="inline-flex items-center gap-1 rounded-lg border border-emerald-200 bg-emerald-50 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition hover:bg-emerald-100"
+                        >
+                          <span>Public</span>
+                          <ExternalLink className="h-3 w-3" />
+                        </Link>
+                      </>
                     )}
                   </div>
                 </article>
