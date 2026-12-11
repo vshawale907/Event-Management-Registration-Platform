@@ -1,12 +1,11 @@
 const http = require('http');
+const env = require('./config/env');
 const app = require('./app');
-
-const PORT = process.env.PORT || 5000;
 
 const server = http.createServer(app);
 
-server.listen(PORT, () => {
-  console.log(`Server running on port ${PORT}`);
+server.listen(env.PORT, () => {
+  console.log(`Server running in ${env.NODE_ENV} mode on port ${env.PORT}`);
 });
 
 module.exports = server;

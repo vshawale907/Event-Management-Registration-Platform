@@ -1,0 +1,31 @@
+const path = require('path');
+const dotenv = require('dotenv');
+const { z } = require('zod');
+
+dotenv.config({ path: path.resolve(__dirname, '../../.env') });
+
+const envSchema = z.object({
+  NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
+  PORT: z.coerce.number().int().positive().default(5000),
+  CLIENT_URL: z.string().min(1).default('http://localhost:5173'),
+  RATE_LIMIT_WINDOW_MS: z.coerce.number().int().positive().default(15 * 60 * 1000),
+  RATE_LIMIT_MAX: z.coerce.number().int().positive().default(200),
+});
+
+const parsed = envSchema.safeParse(process.env);
+
+if (!parsed.success) {
+  console.error('Invalid environment configuration:', parsed.error.flatten().fieldErrors);
+  process.exit(1);
+}
+
+const env = {
+  ...parsed.data,
+  isProd: parsed.data.NODE_ENV === 'production',
+  isTest: parsed.data.NODE_ENV === 'test',
+  clientOrigins: parsed.data.CLIENT_URL.split(',')
+    .map((origin) => origin.trim())
+    .filter(Boolean),
+};
+
+module.exports = env;
