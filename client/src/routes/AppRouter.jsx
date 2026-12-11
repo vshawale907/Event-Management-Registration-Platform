@@ -5,6 +5,7 @@ import DashboardLayout from '../components/layout/DashboardLayout';
 import { GuestRoute, ProtectedRoute } from './ProtectedRoute';
 import HomePage from '../pages/HomePage';
 import PublicEventPage from '../pages/public/PublicEventPage';
+import RegistrationConfirmationPage from '../pages/public/RegistrationConfirmationPage';
 import PlaceholderPage from '../pages/PlaceholderPage';
 import LoginPage from '../pages/auth/LoginPage';
 import SignupPage from '../pages/auth/SignupPage';
@@ -28,7 +29,7 @@ export default function AppRouter() {
         />
         <Route
           path="/registrations/:registrationId"
-          element={<PlaceholderPage title="Registration Confirmation" description="Attendee ticket confirmation & QR pass." />}
+          element={<RegistrationConfirmationPage />}
         />
         <Route
           path="*"
