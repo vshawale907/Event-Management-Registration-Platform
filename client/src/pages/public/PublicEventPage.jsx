@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
-import { useParams } from 'react-router-dom';
-import { Ticket } from 'lucide-react';
-import { getErrorMessage, publicApi } from '../../api';
+import { useNavigate, useParams } from 'react-router-dom';
+import { AlertCircle, Ticket } from 'lucide-react';
+import { getErrorMessage, getFieldErrors, publicApi } from '../../api';
 import LandingPreviewRenderer from '../../components/builder/LandingPreviewRenderer';
 import DynamicForm from '../../components/forms/DynamicForm';
 import {
@@ -11,14 +11,18 @@ import {
 import TicketSelector from '../../components/public/TicketSelector';
 import { Badge, Spinner } from '../../components/ui';
 import useDocumentMeta from '../../hooks/useDocumentMeta';
+import useToast from '../../hooks/useToast';
 import { resolveAssetUrl } from '../../utils/assets';
 import {
   buildInitialDynamicAnswers,
+  sanitizeDynamicFormPayload,
   validateDynamicFormAnswers,
 } from '../../utils/dynamicFormValidation';
 
 export default function PublicEventPage() {
   const { slug } = useParams();
+  const navigate = useNavigate();
+  const toast = useToast();
 
   const [payload, setPayload] = useState(null);
   const [selectedTicketId, setSelectedTicketId] = useState('');
@@ -27,6 +31,8 @@ export default function PublicEventPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [statusCode, setStatusCode] = useState(null);
+  const [submitting, setSubmitting] = useState(false);
+  const [submitError, setSubmitError] = useState('');
 
   const loadEvent = useCallback(async () => {
     setLoading(true);
@@ -101,6 +107,7 @@ export default function PublicEventPage() {
 
   const handleAnswerChange = (key, value) => {
     setAnswers((prev) => ({ ...prev, [key]: value }));
+    setSubmitError('');
     setFieldErrors((prev) => {
       if (!prev[key] && !prev[`answers.${key}`]) return prev;
       const next = { ...prev };
@@ -112,6 +119,7 @@ export default function PublicEventPage() {
 
   const handleSelectTicket = (ticketId) => {
     setSelectedTicketId(ticketId);
+    setSubmitError('');
     setFieldErrors((prev) => {
       if (!prev.ticketCategoryId) return prev;
       const next = { ...prev };
@@ -129,10 +137,69 @@ export default function PublicEventPage() {
     return Object.keys(nextErrors).length === 0;
   };
 
-  const handleFormSubmit = (e) => {
+  const handleFormSubmit = async (e) => {
     e.preventDefault();
-    if (!isRegistrationOpen) return;
-    validateRegistrationForm();
+    if (!isRegistrationOpen || submitting) return;
+
+    setSubmitError('');
+    if (!validateRegistrationForm()) {
+      setSubmitError('Please fix the highlighted fields below and try again.');
+      return;
+    }
+
+    setSubmitting(true);
+    try {
+      const sanitizedAnswers = sanitizeDynamicFormPayload(formFields, answers);
+      const data = await publicApi.registerForEvent(slug, {
+        ticketCategoryId: selectedTicketId,
+        answers: sanitizedAnswers,
+      });
+
+      const registrationId = data?.registration?.registrationId;
+      toast.success('Registration confirmed!');
+      navigate(`/registrations/${registrationId}`, {
+        state: { registration: data.registration },
+      });
+    } catch (err) {
+      const message = getErrorMessage(err, 'Could not complete registration. Please try again.');
+      const mapped = getFieldErrors(err);
+
+      // Map duplicate email conflict directly onto the email field if present
+      if (err?.response?.status === 409 && /already registered/i.test(message)) {
+        const emailField =
+          formFields.find((f) => f.type === 'email') ||
+          formFields.find((f) => f.key === 'email');
+        if (emailField && !mapped[emailField.key]) {
+          mapped[emailField.key] = message;
+        }
+      }
+
+      if (Object.keys(mapped).length > 0) {
+        setFieldErrors((prev) => ({ ...prev, ...mapped }));
+      }
+      setSubmitError(message);
+
+      // Refresh event availability in case seat capacity or registration window changed concurrently
+      if (err?.response?.status === 409 || err?.response?.status === 400) {
+        publicApi
+          .getPublicEvent(slug)
+          .then((fresh) => {
+            setPayload(fresh);
+            const stillAvailable = (fresh.tickets || []).find(
+              (t) => t._id === selectedTicketId && !t.isSoldOut && Number(t.remaining ?? 0) > 0
+            );
+            if (!stillAvailable) {
+              const fallback = (fresh.tickets || []).find(
+                (t) => !t.isSoldOut && Number(t.remaining ?? 0) > 0
+              );
+              setSelectedTicketId(fallback?._id || '');
+            }
+          })
+          .catch(() => {});
+      }
+    } finally {
+      setSubmitting(false);
+    }
   };
 
   return (
@@ -209,11 +276,21 @@ export default function PublicEventPage() {
           <EventAvailabilityBanner registration={registration} />
 
           <div className="card-surface space-y-8 p-6 sm:p-8">
+            {submitError && (
+              <div
+                role="alert"
+                className="flex items-start gap-2.5 rounded-xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700"
+              >
+                <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+                <span>{submitError}</span>
+              </div>
+            )}
+
             <TicketSelector
               tickets={tickets}
               selectedTicketId={selectedTicketId}
               onSelect={handleSelectTicket}
-              disabled={!isRegistrationOpen}
+              disabled={!isRegistrationOpen || submitting}
               error={fieldErrors.ticketCategoryId}
               overallRemainingSeats={registration?.remainingSeats}
             />
@@ -225,9 +302,10 @@ export default function PublicEventPage() {
                 values={answers}
                 onChange={handleAnswerChange}
                 errors={fieldErrors}
-                disabled={!isRegistrationOpen}
+                disabled={!isRegistrationOpen || submitting}
                 onSubmit={handleFormSubmit}
                 submitLabel="Complete Free Registration"
+                submitting={submitting}
               />
             </div>
           </div>
