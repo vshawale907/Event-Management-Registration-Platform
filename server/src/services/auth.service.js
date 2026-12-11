@@ -1,7 +1,7 @@
 const Organization = require('../models/Organization');
 const AppError = require('../utils/AppError');
 const { hashPassword, comparePassword } = require('../utils/password');
-const { signAuthToken } = require('../utils/jwt');
+const { signAuthToken, verifyAuthToken } = require('../utils/jwt');
 
 const issueTokenForOrg = (organization) =>
   signAuthToken({
@@ -66,7 +66,27 @@ const loginOrganization = async ({ email, password, allowedRoles = null }) => {
   return { organization, token };
 };
 
+const getOrganizationFromToken = async (token) => {
+  if (!token) {
+    throw new AppError(401, 'Authentication required');
+  }
+
+  const decoded = verifyAuthToken(token);
+  const organization = await Organization.findById(decoded.sub);
+
+  if (!organization) {
+    throw new AppError(401, 'Authentication required');
+  }
+
+  if (!organization.isActive) {
+    throw new AppError(403, 'Organization account is deactivated');
+  }
+
+  return organization;
+};
+
 module.exports = {
   signupOrganization,
   loginOrganization,
+  getOrganizationFromToken,
 };

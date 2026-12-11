@@ -23,4 +23,8 @@ router.post(
   asyncHandler(authController.login)
 );
 
+router.post('/logout', authController.logout);
+
+router.get('/me', asyncHandler(authController.me));
+
 module.exports = router;
