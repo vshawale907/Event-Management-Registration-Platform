@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Plus, Trash2, X } from 'lucide-react';
+import { ArrowDown, ArrowUp, Plus, Trash2, X } from 'lucide-react';
 import { Button, Input, Select } from '../ui';
 
 export const FIELD_TYPE_OPTIONS = [
@@ -21,9 +21,12 @@ const TEXT_LENGTH_TYPES = new Set(['text', 'textarea', 'email', 'phone']);
 export default function FormFieldEditor({
   field,
   index,
+  totalFields = 1,
   errors = {},
   onLabelChange,
   onUpdate,
+  onMoveUp,
+  onMoveDown,
   onRemove,
 }) {
   const [draftOption, setDraftOption] = useState('');
@@ -108,8 +111,8 @@ export default function FormFieldEditor({
           </span>
         </div>
 
-        <div className="flex items-center gap-3">
-          <label className="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-muted">
+        <div className="flex items-center gap-2">
+          <label className="mr-1 inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-ink-muted">
             <input
               type="checkbox"
               checked={Boolean(field.required)}
@@ -118,6 +121,26 @@ export default function FormFieldEditor({
             />
             <span>Required</span>
           </label>
+
+          <button
+            type="button"
+            onClick={onMoveUp}
+            disabled={index === 0}
+            aria-label={`Move ${field.label} up`}
+            className="rounded-lg p-1.5 text-ink-subtle transition hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <ArrowUp className="h-4 w-4" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onMoveDown}
+            disabled={index >= totalFields - 1}
+            aria-label={`Move ${field.label} down`}
+            className="rounded-lg p-1.5 text-ink-subtle transition hover:bg-surface-subtle hover:text-ink disabled:cursor-not-allowed disabled:opacity-35"
+          >
+            <ArrowDown className="h-4 w-4" />
+          </button>
 
           <button
             type="button"

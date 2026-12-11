@@ -125,6 +125,22 @@ export default function FormBuilderPage() {
     setFormError('');
   };
 
+  const handleMoveField = (index, delta) => {
+    const targetIndex = index + delta;
+    if (targetIndex < 0 || targetIndex >= fields.length) {
+      return;
+    }
+
+    setFields((prev) => {
+      const next = [...prev];
+      const [moved] = next.splice(index, 1);
+      next.splice(targetIndex, 0, moved);
+      return normalizeFieldsOrder(next);
+    });
+    setFieldErrors({});
+    setDirty(true);
+  };
+
   const handleSave = async () => {
     setFormError('');
 
@@ -277,6 +293,7 @@ export default function FormBuilderPage() {
                 key={`${field.key}-${index}`}
                 field={field}
                 index={index}
+                totalFields={fields.length}
                 errors={fieldErrors}
                 onLabelChange={(nextLabel) => {
                   const patch = { label: nextLabel };
@@ -289,6 +306,8 @@ export default function FormBuilderPage() {
                   handleUpdateField(index, patch);
                 }}
                 onUpdate={(patch) => handleUpdateField(index, patch)}
+                onMoveUp={() => handleMoveField(index, -1)}
+                onMoveDown={() => handleMoveField(index, 1)}
                 onRemove={() => handleRemoveField(index)}
               />
             ))}
