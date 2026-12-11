@@ -1,4 +1,5 @@
 const { z } = require('zod');
+const { collectScheduleIssues } = require('../utils/eventSchedule');
 
 const TIME_24H_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 
@@ -90,7 +91,18 @@ const baseEventFields = {
     .default(null),
 };
 
-const createEventSchema = z.object(baseEventFields);
+const applyScheduleIssues = (data, ctx) => {
+  const issues = collectScheduleIssues(data);
+  for (const issue of issues) {
+    ctx.addIssue({
+      code: z.ZodIssueCode.custom,
+      path: [issue.field],
+      message: issue.message,
+    });
+  }
+};
+
+const createEventSchema = z.object(baseEventFields).superRefine(applyScheduleIssues);
 
 const updateEventSchema = z
   .object({
@@ -145,7 +157,8 @@ const updateEventSchema = z
   })
   .refine((data) => Object.keys(data).length > 0, {
     message: 'At least one field must be provided for update',
-  });
+  })
+  .superRefine(applyScheduleIssues);
 
 const listEventsQuerySchema = z.object({
   status: z.enum(['draft', 'published', 'closed', 'cancelled']).optional(),

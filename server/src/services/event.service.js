@@ -1,8 +1,11 @@
 const Event = require('../models/Event');
 const AppError = require('../utils/AppError');
 const { escapeRegex } = require('../utils/regex');
+const { assertEventScheduleConsistency } = require('../utils/eventSchedule');
 
 const createEvent = async (orgId, payload) => {
+  assertEventScheduleConsistency(payload);
+
   const event = await Event.create({
     ...payload,
     org: orgId,
@@ -88,6 +91,14 @@ const updateEvent = async (event, payload) => {
       event[field] = payload[field];
     }
   }
+
+  assertEventScheduleConsistency({
+    date: event.date,
+    startTime: event.startTime,
+    endTime: event.endTime,
+    registrationStart: event.registrationStart,
+    registrationEnd: event.registrationEnd,
+  });
 
   await event.save();
   return event;
