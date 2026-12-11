@@ -3,6 +3,7 @@ import { Eye, FilterX, Search, Users } from 'lucide-react';
 import { getErrorMessage, manageApi } from '../../api';
 import { formatDateTime } from '../../utils/formatters';
 import { Badge, Button, EmptyState, Input, Select, SkeletonTable } from '../ui';
+import ParticipantDetailDrawer from './ParticipantDetailDrawer';
 
 const PAGE_LIMIT = 15;
 
@@ -14,6 +15,7 @@ export default function ParticipantsTab({ eventId, ticketCategories = [] }) {
     limit: PAGE_LIMIT,
     totalPages: 1,
   });
+  const [selectedParticipantId, setSelectedParticipantId] = useState(null);
 
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -227,7 +229,8 @@ export default function ParticipantsTab({ eventId, ticketCategories = [] }) {
                 {participants.map((row) => (
                   <tr
                     key={row._id}
-                    className="transition hover:bg-surface-subtle/60"
+                    onClick={() => setSelectedParticipantId(row._id)}
+                    className="cursor-pointer transition hover:bg-surface-subtle/60"
                   >
                     <td className="whitespace-nowrap px-4 py-3.5">
                       <span className="rounded-md bg-slate-100 px-2 py-1 font-mono text-xs font-bold text-ink">
@@ -251,10 +254,14 @@ export default function ParticipantsTab({ eventId, ticketCategories = [] }) {
                     <td className="whitespace-nowrap px-4 py-3.5 text-xs text-ink-muted">
                       {formatDateTime(row.createdAt)}
                     </td>
-                    <td className="whitespace-nowrap px-4 py-3.5 text-right">
+                    <td
+                      className="whitespace-nowrap px-4 py-3.5 text-right"
+                      onClick={(e) => e.stopPropagation()}
+                    >
                       <Button
                         size="sm"
                         variant="ghost"
+                        onClick={() => setSelectedParticipantId(row._id)}
                         leftIcon={<Eye className="h-3.5 w-3.5" />}
                       >
                         View
@@ -295,6 +302,12 @@ export default function ParticipantsTab({ eventId, ticketCategories = [] }) {
           </div>
         </div>
       )}
+
+      <ParticipantDetailDrawer
+        eventId={eventId}
+        participantId={selectedParticipantId}
+        onClose={() => setSelectedParticipantId(null)}
+      />
     </div>
   );
 }
