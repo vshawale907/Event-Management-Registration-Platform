@@ -1,5 +1,18 @@
 import { Input, Select } from '../../ui';
 
+const TEMPLATE_OPTIONS = [
+  {
+    id: 'modern',
+    name: 'Modern Editorial',
+    description: 'Clean full-bleed banner header and airy card sections.',
+  },
+  {
+    id: 'bold',
+    name: 'Bold Showcase',
+    description: 'High-contrast dark split hero with framed media and accent borders.',
+  },
+];
+
 const COLOR_PRESETS = [
   '#4f46e5',
   '#2563eb',
@@ -24,7 +37,12 @@ const FONT_OPTIONS = [
   { value: 'JetBrains Mono, monospace', label: 'JetBrains Mono (Technical)' },
 ];
 
-export default function ThemeCustomizer({ theme = {}, onChange }) {
+export default function ThemeCustomizer({
+  template = 'modern',
+  theme = {},
+  onChange,
+  onChangeTemplate,
+}) {
   const primaryColor = theme.primaryColor || '#4f46e5';
   const background = theme.background || '#ffffff';
   const fontFamily = theme.fontFamily || 'Plus Jakarta Sans';
@@ -41,10 +59,39 @@ export default function ThemeCustomizer({ theme = {}, onChange }) {
   return (
     <div className="card-surface space-y-5 p-5">
       <div>
-        <h2 className="text-sm font-bold text-ink">Theme &amp; Typography</h2>
+        <h2 className="text-sm font-bold text-ink">Template &amp; Theme</h2>
         <p className="mt-0.5 text-xs text-ink-muted">
-          Personalize brand accent color, background tone, and font family.
+          Choose a layout template and customize accent color, background tone, and typography.
         </p>
+      </div>
+
+      {/* Template Switcher */}
+      <div className="space-y-2.5">
+        <label className="block text-sm font-medium text-ink">
+          Landing Template
+        </label>
+        <div className="grid gap-2.5 sm:grid-cols-2">
+          {TEMPLATE_OPTIONS.map((tpl) => {
+            const active = template === tpl.id;
+            return (
+              <button
+                key={tpl.id}
+                type="button"
+                onClick={() => onChangeTemplate?.(tpl.id)}
+                className={`rounded-xl border p-3 text-left transition ${
+                  active
+                    ? 'border-brand-600 bg-brand-50/60 ring-2 ring-brand-500/15'
+                    : 'border-surface-border bg-surface hover:border-slate-300'
+                }`}
+              >
+                <p className="text-xs font-bold text-ink">{tpl.name}</p>
+                <p className="mt-1 text-[11px] leading-snug text-ink-muted">
+                  {tpl.description}
+                </p>
+              </button>
+            );
+          })}
+        </div>
       </div>
 
       {/* Primary Color */}

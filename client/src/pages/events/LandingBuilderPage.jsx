@@ -534,7 +534,12 @@ export default function LandingBuilderPage() {
 
             {activeTab === 'theme' && (
               <ThemeCustomizer
+                template={landing.template || 'modern'}
                 theme={landing.theme}
+                onChangeTemplate={(nextTemplate) => {
+                  setLanding((prev) => ({ ...prev, template: nextTemplate }));
+                  setDirty(true);
+                }}
                 onChange={(nextTheme) => {
                   setLanding((prev) => ({ ...prev, theme: nextTheme }));
                   setDirty(true);
