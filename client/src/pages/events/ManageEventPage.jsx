@@ -14,6 +14,7 @@ import EventActionsMenu from '../../components/manage/EventActionsMenu';
 import EventEditPanel from '../../components/manage/EventEditPanel';
 import EventStatsOverview from '../../components/manage/EventStatsOverview';
 import ParticipantsTab from '../../components/manage/ParticipantsTab';
+import RegistrationsTimelineChart from '../../components/manage/RegistrationsTimelineChart';
 import { Badge, Button, SkeletonCard } from '../../components/ui';
 import { formatDate, formatTimeRange } from '../../utils/formatters';
 
@@ -169,11 +170,14 @@ export default function ManageEventPage() {
 
       {/* Tab Content */}
       {activeTab === 'overview' && (
-        <EventStatsOverview
-          event={event}
-          stats={stats}
-          onViewParticipants={() => handleTabChange('participants')}
-        />
+        <div className="space-y-6">
+          <EventStatsOverview
+            event={event}
+            stats={stats}
+            onViewParticipants={() => handleTabChange('participants')}
+          />
+          <RegistrationsTimelineChart eventId={eventId} />
+        </div>
       )}
 
       {activeTab === 'participants' && (
