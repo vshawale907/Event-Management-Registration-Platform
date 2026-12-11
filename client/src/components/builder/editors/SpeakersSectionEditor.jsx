@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, Input, Textarea } from '../../ui';
+import ImageUploadField from '../ImageUploadField';
 
 export default function SpeakersSectionEditor({ data = {}, onChange }) {
   const items = data.items || [];
@@ -92,11 +93,11 @@ export default function SpeakersSectionEditor({ data = {}, onChange }) {
               onChange={(e) => updateItem(idx, { bio: e.target.value })}
               placeholder="Short speaker bio..."
             />
-            <Input
-              label="Avatar URL (optional)"
+            <ImageUploadField
+              label="Avatar (optional)"
               value={speaker.avatar || ''}
-              onChange={(e) => updateItem(idx, { avatar: e.target.value })}
-              placeholder="https://... or /uploads/..."
+              onChange={(url) => updateItem(idx, { avatar: url })}
+              previewShape="avatar"
             />
           </div>
         ))}

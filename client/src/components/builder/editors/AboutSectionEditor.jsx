@@ -1,4 +1,5 @@
 import { Input, Textarea } from '../../ui';
+import ImageUploadField from '../ImageUploadField';
 
 export default function AboutSectionEditor({ data = {}, onChange }) {
   return (
@@ -17,11 +18,10 @@ export default function AboutSectionEditor({ data = {}, onChange }) {
         onChange={(e) => onChange({ ...data, content: e.target.value })}
         placeholder="Share the mission, audience, and key takeaways..."
       />
-      <Input
-        label="Image URL (optional)"
+      <ImageUploadField
+        label="Section Image (optional)"
         value={data.image || ''}
-        onChange={(e) => onChange({ ...data, image: e.target.value })}
-        placeholder="https://... or /uploads/..."
+        onChange={(url) => onChange({ ...data, image: url })}
       />
     </div>
   );

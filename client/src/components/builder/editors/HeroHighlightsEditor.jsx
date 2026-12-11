@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import { Button, Input, Textarea } from '../../ui';
+import ImageUploadField from '../ImageUploadField';
 
 export default function HeroHighlightsEditor({
   hero = {},
@@ -49,11 +50,10 @@ export default function HeroHighlightsEditor({
         placeholder="A short compelling tagline for your event..."
       />
 
-      <Input
-        label="Banner Image URL"
+      <ImageUploadField
+        label="Banner Image"
         value={hero.bannerImage || ''}
-        onChange={(e) => onChangeHero({ ...hero, bannerImage: e.target.value })}
-        placeholder="https://... or /uploads/..."
+        onChange={(url) => onChangeHero({ ...hero, bannerImage: url })}
         hint="Leave blank to use a gradient generated from your primary color"
       />
 

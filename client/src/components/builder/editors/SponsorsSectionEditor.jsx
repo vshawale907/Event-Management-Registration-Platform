@@ -1,5 +1,6 @@
 import { Plus, Trash2 } from 'lucide-react';
 import { Button, Input } from '../../ui';
+import ImageUploadField from '../ImageUploadField';
 
 export default function SponsorsSectionEditor({ data = {}, onChange }) {
   const items = data.items || [];
@@ -79,11 +80,11 @@ export default function SponsorsSectionEditor({ data = {}, onChange }) {
                 placeholder="Gold, Silver, Community..."
               />
             </div>
-            <Input
-              label="Logo URL (optional)"
+            <ImageUploadField
+              label="Logo (optional)"
               value={sponsor.logo || ''}
-              onChange={(e) => updateItem(idx, { logo: e.target.value })}
-              placeholder="https://... or /uploads/..."
+              onChange={(url) => updateItem(idx, { logo: url })}
+              previewShape="logo"
             />
             <Input
               label="Website URL (optional)"
