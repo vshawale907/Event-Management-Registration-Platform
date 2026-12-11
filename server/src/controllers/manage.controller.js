@@ -19,8 +19,20 @@ const getParticipantDetail = async (req, res) => {
   return sendSuccess(res, detail);
 };
 
+const exportParticipants = async (req, res) => {
+  const { csv, filename } = await manageService.exportParticipantsCsv(
+    req.event,
+    req.query
+  );
+
+  res.setHeader('Content-Type', 'text/csv; charset=utf-8');
+  res.setHeader('Content-Disposition', `attachment; filename="${filename}"`);
+  return res.status(200).send(csv);
+};
+
 module.exports = {
   getEventStats,
   listParticipants,
   getParticipantDetail,
+  exportParticipants,
 };

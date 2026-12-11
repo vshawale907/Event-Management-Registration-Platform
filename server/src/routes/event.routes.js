@@ -14,7 +14,10 @@ const {
   listEventsQuerySchema,
   eventStatusActionSchema,
 } = require('../validators/event.validator');
-const { listParticipantsQuerySchema } = require('../validators/manage.validator');
+const {
+  listParticipantsQuerySchema,
+  exportParticipantsQuerySchema,
+} = require('../validators/manage.validator');
 
 const router = Router();
 
@@ -78,6 +81,13 @@ router.get(
   requireEventOwnership,
   validate({ query: listParticipantsQuerySchema }),
   asyncHandler(manageController.listParticipants)
+);
+
+router.get(
+  '/:id/participants/export',
+  requireEventOwnership,
+  validate({ query: exportParticipantsQuerySchema }),
+  asyncHandler(manageController.exportParticipants)
 );
 
 router.get(

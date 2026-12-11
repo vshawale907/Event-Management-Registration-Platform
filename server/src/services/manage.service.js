@@ -4,6 +4,7 @@ const RegistrationForm = require('../models/RegistrationForm');
 const Registration = require('../models/Registration');
 const AppError = require('../utils/AppError');
 const { escapeRegex } = require('../utils/regex');
+const { buildCsv } = require('../utils/csv');
 
 const getEventStats = async (event) => {
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -148,9 +149,71 @@ const getParticipantDetail = async (event, regId) => {
   };
 };
 
+const exportParticipantsCsv = async (event, { search, ticket, from, to }) => {
+  const filter = buildParticipantFilter(event._id, { search, ticket, from, to });
+
+  const [registrations, form] = await Promise.all([
+    Registration.find(filter)
+      .sort({ createdAt: -1 })
+      .populate('ticketCategory', 'name'),
+    RegistrationForm.findOne({ event: event._id }).select('fields'),
+  ]);
+
+  const orderedFields = form
+    ? [...form.fields].sort((a, b) => a.order - b.order)
+    : [];
+
+  const knownKeys = new Set(orderedFields.map((f) => f.key));
+  const extraKeys = new Set();
+
+  for (const reg of registrations) {
+    if (reg.answers && typeof reg.answers === 'object') {
+      for (const key of Object.keys(reg.answers)) {
+        if (!knownKeys.has(key)) {
+          extraKeys.add(key);
+        }
+      }
+    }
+  }
+
+  const dynamicColumns = [
+    ...orderedFields.map((f) => ({ key: f.key, label: f.label })),
+    ...[...extraKeys].sort().map((key) => ({ key, label: key })),
+  ];
+
+  const headers = [
+    'Registration ID',
+    'Participant Name',
+    'Participant Email',
+    'Participant Phone',
+    'Ticket Category',
+    'Registered At',
+    ...dynamicColumns.map((col) => col.label),
+  ];
+
+  const rows = registrations.map((reg) => [
+    reg.registrationId,
+    reg.participant?.name || '',
+    reg.participant?.email || '',
+    reg.participant?.phone || '',
+    reg.ticketCategory?.name || '',
+    reg.createdAt,
+    ...dynamicColumns.map((col) => reg.answers?.[col.key] ?? ''),
+  ]);
+
+  const csv = buildCsv(headers, rows);
+  const safeBase = String(event.slug || event._id).replace(/[^a-zA-Z0-9_-]/g, '');
+
+  return {
+    csv,
+    filename: `${safeBase}-participants.csv`,
+  };
+};
+
 module.exports = {
   getEventStats,
   buildParticipantFilter,
   listParticipants,
   getParticipantDetail,
+  exportParticipantsCsv,
 };
