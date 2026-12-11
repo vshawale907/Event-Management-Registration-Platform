@@ -61,6 +61,16 @@ const registrationSchema = new mongoose.Schema(
   }
 );
 
+registrationSchema.index({ event: 1, createdAt: -1 });
+registrationSchema.index({ event: 1, ticketCategory: 1, createdAt: -1 });
+registrationSchema.index({ event: 1, 'participant.name': 1 });
+registrationSchema.index({ event: 1, 'participant.phone': 1 });
+registrationSchema.index({
+  'participant.name': 'text',
+  'participant.email': 'text',
+  'participant.phone': 'text',
+});
+
 const Registration = mongoose.model('Registration', registrationSchema);
 
 module.exports = Registration;

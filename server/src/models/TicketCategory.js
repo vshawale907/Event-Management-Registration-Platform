@@ -41,6 +41,8 @@ const ticketCategorySchema = new mongoose.Schema(
   }
 );
 
+ticketCategorySchema.index({ event: 1 });
+
 const TicketCategory = mongoose.model('TicketCategory', ticketCategorySchema);
 
 module.exports = TicketCategory;

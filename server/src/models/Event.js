@@ -136,6 +136,11 @@ const eventSchema = new mongoose.Schema(
   }
 );
 
+eventSchema.index({ slug: 1 }, { unique: true, sparse: true });
+eventSchema.index({ org: 1, createdAt: -1 });
+eventSchema.index({ org: 1, status: 1 });
+eventSchema.index({ status: 1, isTakenDown: 1 });
+
 const Event = mongoose.model('Event', eventSchema);
 
 module.exports = Event;
