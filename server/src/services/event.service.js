@@ -8,6 +8,7 @@ const { escapeRegex } = require('../utils/regex');
 const { assertEventScheduleConsistency } = require('../utils/eventSchedule');
 const { toPublicUploadPath, removeUploadedFile } = require('../middleware/upload');
 const { getTotalAllocatedQuantity } = require('./ticket.service');
+const { seedDefaultForm } = require('./form.service');
 
 const MAX_GALLERY_IMAGES = 10;
 
@@ -19,6 +20,8 @@ const createEvent = async (orgId, payload) => {
     org: orgId,
     status: 'draft',
   });
+
+  await seedDefaultForm(event._id);
 
   return event;
 };
