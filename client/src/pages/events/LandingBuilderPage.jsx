@@ -22,6 +22,7 @@ import { Badge, Button, Modal, SkeletonCard } from '../../components/ui';
 import { SECTION_CATALOG, normalizeSectionsOrder } from '../../components/builder/landingDefaults';
 import LandingPreviewRenderer from '../../components/builder/LandingPreviewRenderer';
 import HeroHighlightsEditor from '../../components/builder/editors/HeroHighlightsEditor';
+import ThemeCustomizer from '../../components/builder/editors/ThemeCustomizer';
 import SECTION_EDITORS from '../../components/builder/editors';
 
 const EDITOR_TABS = [
@@ -418,9 +419,13 @@ export default function LandingBuilderPage() {
             )}
 
             {activeTab === 'theme' && (
-              <div className="card-surface p-4 text-xs text-ink-muted">
-                Theme customizer ready for configuration.
-              </div>
+              <ThemeCustomizer
+                theme={landing.theme}
+                onChange={(nextTheme) => {
+                  setLanding((prev) => ({ ...prev, theme: nextTheme }));
+                  setDirty(true);
+                }}
+              />
             )}
           </div>
 
