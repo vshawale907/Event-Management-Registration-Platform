@@ -15,8 +15,13 @@ import {
 } from '../../api';
 import useToast from '../../hooks/useToast';
 import { validateFormBuilderFields } from '../../utils/validators';
+import {
+  buildInitialDynamicAnswers,
+  validateDynamicFormAnswers,
+} from '../../utils/dynamicFormValidation';
 import { Badge, Button, EmptyState, SkeletonCard } from '../../components/ui';
 import FormFieldEditor from '../../components/forms/FormFieldEditor';
+import DynamicForm from '../../components/forms/DynamicForm';
 
 const toSafeFieldKey = (label, existingKeys) => {
   let base = String(label || 'field')
@@ -56,6 +61,8 @@ export default function FormBuilderPage() {
   const [dirty, setDirty] = useState(false);
   const [fieldErrors, setFieldErrors] = useState({});
   const [formError, setFormError] = useState('');
+  const [previewValues, setPreviewValues] = useState({});
+  const [previewErrors, setPreviewErrors] = useState({});
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -69,7 +76,9 @@ export default function FormBuilderPage() {
       const loaded = [...(formData.form?.fields || [])].sort(
         (a, b) => (a.order ?? 0) - (b.order ?? 0)
       );
-      setFields(normalizeFieldsOrder(loaded));
+      const ordered = normalizeFieldsOrder(loaded);
+      setFields(ordered);
+      setPreviewValues(buildInitialDynamicAnswers(ordered));
       setDirty(false);
     } catch (err) {
       setError(getErrorMessage(err, 'Failed to load registration form'));
@@ -313,27 +322,37 @@ export default function FormBuilderPage() {
             ))}
           </div>
 
-          {/* Live preview placeholder until Commit 8 */}
+          {/* Live Interactive DynamicForm Preview */}
           <aside className="lg:col-span-5">
             <div className="card-surface sticky top-24 p-5">
-              <h2 className="text-base font-bold text-ink">Live Form Preview</h2>
-              <p className="mt-1 text-xs text-ink-muted">
-                Attendees will see {fields.length} field(s) in this order.
-              </p>
-              <ul className="mt-4 space-y-2 text-sm text-ink-muted">
-                {fields.map((f) => (
-                  <li
-                    key={f.key}
-                    className="flex items-center justify-between rounded-lg border border-surface-border bg-surface-muted px-3 py-2"
-                  >
-                    <span>
-                      {f.label}{' '}
-                      {f.required && <span className="text-red-600">*</span>}
-                    </span>
-                    <span className="text-xs uppercase text-ink-subtle">{f.type}</span>
-                  </li>
-                ))}
-              </ul>
+              <div className="mb-4 border-b border-surface-border pb-3">
+                <h2 className="text-base font-bold text-ink">
+                  Live Registration Preview
+                </h2>
+                <p className="mt-0.5 text-xs text-ink-muted">
+                  Rendered using the shared DynamicForm component. Try submitting to test your rules.
+                </p>
+              </div>
+              <DynamicForm
+                fields={fields}
+                values={previewValues}
+                errors={previewErrors}
+                onChange={(key, val) => {
+                  setPreviewValues((prev) => ({ ...prev, [key]: val }));
+                  if (previewErrors[key]) {
+                    setPreviewErrors((prev) => ({ ...prev, [key]: '' }));
+                  }
+                }}
+                submitLabel="Test Validation"
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  const errs = validateDynamicFormAnswers(fields, previewValues);
+                  setPreviewErrors(errs);
+                  if (Object.keys(errs).length === 0) {
+                    toast.success('Preview form passed all validation rules!');
+                  }
+                }}
+              />
             </div>
           </aside>
         </div>
