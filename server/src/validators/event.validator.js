@@ -3,10 +3,10 @@ const { collectScheduleIssues } = require('../utils/eventSchedule');
 
 const TIME_24H_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
 
-const optionalDateSchema = z
-  .union([z.coerce.date(), z.literal(''), z.null()])
-  .optional()
-  .transform((val) => (val === '' ? null : val));
+const optionalDateSchema = z.preprocess(
+  (val) => (val === '' ? null : val),
+  z.union([z.null(), z.coerce.date({ invalid_type_error: 'Invalid date format' })]).optional()
+);
 
 const optionalEmailSchema = z
   .union([z.string().trim().email('Invalid email address').toLowerCase(), z.literal('')])
@@ -84,8 +84,8 @@ const baseEventFields = {
   registrationEnd: optionalDateSchema.default(null),
   maxRegistrations: z
     .union([
-      z.coerce.number().int().min(1, 'Max registrations must be at least 1'),
       z.null(),
+      z.coerce.number().int().min(1, 'Max registrations must be at least 1'),
     ])
     .optional()
     .default(null),
@@ -150,8 +150,8 @@ const updateEventSchema = z
     registrationEnd: optionalDateSchema,
     maxRegistrations: z
       .union([
-        z.coerce.number().int().min(1, 'Max registrations must be at least 1'),
         z.null(),
+        z.coerce.number().int().min(1, 'Max registrations must be at least 1'),
       ])
       .optional(),
   })
