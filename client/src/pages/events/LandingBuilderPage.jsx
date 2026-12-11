@@ -4,16 +4,19 @@ import {
   ArrowLeft,
   ExternalLink,
   Eye,
+  EyeOff,
   LayoutTemplate,
   Monitor,
   Palette,
+  Plus,
   Save,
   Smartphone,
   Sparkles,
+  Trash2,
 } from 'lucide-react';
 import { eventsApi, getErrorMessage, landingApi } from '../../api';
 import useToast from '../../hooks/useToast';
-import { Badge, Button, SkeletonCard } from '../../components/ui';
+import { Badge, Button, Modal, SkeletonCard } from '../../components/ui';
 import { SECTION_CATALOG, normalizeSectionsOrder } from '../../components/builder/landingDefaults';
 import LandingPreviewRenderer from '../../components/builder/LandingPreviewRenderer';
 import HeroHighlightsEditor from '../../components/builder/editors/HeroHighlightsEditor';
@@ -39,6 +42,7 @@ export default function LandingBuilderPage() {
   const [saving, setSaving] = useState(false);
   const [dirty, setDirty] = useState(false);
   const [saveError, setSaveError] = useState('');
+  const [addModalOpen, setAddModalOpen] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -101,6 +105,52 @@ export default function LandingBuilderPage() {
         s.id === sectionId ? { ...s, data: nextData } : s
       ),
     }));
+    setDirty(true);
+  };
+
+  const handleAddSection = (type) => {
+    const spec = SECTION_CATALOG[type];
+    if (!spec) return;
+    const newId = `${type}-${Date.now().toString(36)}`;
+    const clonedData = JSON.parse(JSON.stringify(spec.defaultData));
+
+    setLanding((prev) => {
+      const nextSections = normalizeSectionsOrder([
+        ...(prev.sections || []),
+        {
+          id: newId,
+          type,
+          enabled: true,
+          data: clonedData,
+        },
+      ]);
+      return { ...prev, sections: nextSections };
+    });
+    setSelectedSectionId(newId);
+    setDirty(true);
+    setAddModalOpen(false);
+  };
+
+  const handleToggleSectionEnabled = (sectionId) => {
+    setLanding((prev) => ({
+      ...prev,
+      sections: prev.sections.map((s) =>
+        s.id === sectionId ? { ...s, enabled: s.enabled === false } : s
+      ),
+    }));
+    setDirty(true);
+  };
+
+  const handleRemoveSection = (sectionId) => {
+    setLanding((prev) => {
+      const remaining = normalizeSectionsOrder(
+        prev.sections.filter((s) => s.id !== sectionId)
+      );
+      if (selectedSectionId === sectionId) {
+        setSelectedSectionId(remaining[0]?.id || null);
+      }
+      return { ...prev, sections: remaining };
+    });
     setDirty(true);
   };
 
@@ -209,35 +259,79 @@ export default function LandingBuilderPage() {
             {activeTab === 'sections' && (
               <div className="space-y-4">
                 <div className="card-surface p-4">
-                  <h2 className="text-sm font-bold text-ink">Page Sections</h2>
+                  <div className="flex items-center justify-between">
+                    <h2 className="text-sm font-bold text-ink">
+                      Page Sections ({landing.sections.length})
+                    </h2>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      onClick={() => setAddModalOpen(true)}
+                      leftIcon={<Plus className="h-3.5 w-3.5" />}
+                    >
+                      Add Section
+                    </Button>
+                  </div>
+
                   {landing.sections.length === 0 ? (
                     <p className="mt-3 text-xs text-ink-muted">
-                      No sections yet. Use the section library to add content blocks.
+                      No sections yet. Click &ldquo;Add Section&rdquo; to compose your landing page.
                     </p>
                   ) : (
                     <ul className="mt-3 space-y-2">
                       {landing.sections.map((section) => {
                         const selected = section.id === selectedSectionId;
+                        const isVisible = section.enabled !== false;
                         return (
-                          <li key={section.id}>
+                          <li
+                            key={section.id}
+                            className={[
+                              'flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 transition',
+                              selected
+                                ? 'border-brand-400 bg-brand-50 text-brand-900'
+                                : 'border-surface-border bg-surface hover:bg-surface-muted text-ink',
+                            ].join(' ')}
+                          >
                             <button
                               type="button"
                               onClick={() => setSelectedSectionId(section.id)}
-                              className={[
-                                'flex w-full items-center justify-between rounded-lg border px-3 py-2 text-left text-xs font-semibold transition',
-                                selected
-                                  ? 'border-brand-400 bg-brand-50 text-brand-800'
-                                  : 'border-surface-border bg-surface hover:bg-surface-muted text-ink',
-                              ].join(' ')}
+                              className="min-w-0 flex-1 text-left"
                             >
-                              <span className="truncate">
-                                {SECTION_CATALOG[section.type]?.label || section.type}:{' '}
-                                {section.data?.title || section.type}
-                              </span>
-                              <span className="text-[11px] font-normal text-ink-subtle">
-                                {section.enabled === false ? 'Hidden' : 'Visible'}
-                              </span>
+                              <p className="truncate text-xs font-semibold">
+                                {section.data?.title ||
+                                  SECTION_CATALOG[section.type]?.label ||
+                                  section.type}
+                              </p>
+                              <p className="text-[11px] uppercase text-ink-subtle">
+                                {section.type}
+                                {!isVisible ? ' · Hidden' : ''}
+                              </p>
                             </button>
+
+                            <div className="flex shrink-0 items-center gap-1">
+                              <button
+                                type="button"
+                                onClick={() => handleToggleSectionEnabled(section.id)}
+                                aria-label={isVisible ? 'Hide section' : 'Show section'}
+                                title={isVisible ? 'Hide section' : 'Show section'}
+                                className="rounded p-1 text-ink-subtle hover:bg-white hover:text-ink"
+                              >
+                                {isVisible ? (
+                                  <Eye className="h-3.5 w-3.5" />
+                                ) : (
+                                  <EyeOff className="h-3.5 w-3.5" />
+                                )}
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => handleRemoveSection(section.id)}
+                                aria-label={`Remove ${section.type} section`}
+                                title="Remove section"
+                                className="rounded p-1 text-ink-subtle hover:bg-red-50 hover:text-red-600"
+                              >
+                                <Trash2 className="h-3.5 w-3.5" />
+                              </button>
+                            </div>
                           </li>
                         );
                       })}
@@ -343,6 +437,27 @@ export default function LandingBuilderPage() {
           </div>
         </div>
       )}
+
+      <Modal
+        open={addModalOpen}
+        onClose={() => setAddModalOpen(false)}
+        title="Add Landing Section"
+        description="Choose a content block to add to your event landing page."
+      >
+        <div className="grid gap-3 sm:grid-cols-2">
+          {Object.values(SECTION_CATALOG).map((item) => (
+            <button
+              key={item.type}
+              type="button"
+              onClick={() => handleAddSection(item.type)}
+              className="rounded-xl border border-surface-border bg-surface p-4 text-left transition hover:border-brand-400 hover:bg-brand-50/50"
+            >
+              <p className="text-sm font-bold text-ink">{item.label}</p>
+              <p className="mt-1 text-xs text-ink-muted">{item.description}</p>
+            </button>
+          ))}
+        </div>
+      </Modal>
     </div>
   );
 }
