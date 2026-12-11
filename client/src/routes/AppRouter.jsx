@@ -12,6 +12,7 @@ import SignupPage from '../pages/auth/SignupPage';
 import DashboardPage from '../pages/dashboard/DashboardPage';
 import EventsListPage from '../pages/events/EventsListPage';
 import CreateEventPage from '../pages/events/CreateEventPage';
+import ManageEventPage from '../pages/events/ManageEventPage';
 import TicketsPage from '../pages/events/TicketsPage';
 import FormBuilderPage from '../pages/events/FormBuilderPage';
 import LandingBuilderPage from '../pages/events/LandingBuilderPage';
@@ -72,7 +73,7 @@ export default function AppRouter() {
           />
           <Route
             path="/events/:id/manage"
-            element={<PlaceholderPage title="Manage Event" description="Stats, participants, CSV export & actions." />}
+            element={<ManageEventPage />}
           />
           <Route
             path="/events/:id/tickets"
