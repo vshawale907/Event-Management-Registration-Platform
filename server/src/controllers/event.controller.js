@@ -25,10 +25,16 @@ const uploadMedia = async (req, res) => {
   return sendSuccess(res, { event });
 };
 
+const deleteEvent = async (req, res) => {
+  await eventService.deleteEvent(req.event);
+  return sendSuccess(res, { message: 'Event deleted successfully' });
+};
+
 module.exports = {
   createEvent,
   listEvents,
   getEvent,
   updateEvent,
   uploadMedia,
+  deleteEvent,
 };

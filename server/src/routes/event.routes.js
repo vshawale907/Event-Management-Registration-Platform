@@ -44,4 +44,10 @@ router.post(
   asyncHandler(eventController.uploadMedia)
 );
 
+router.delete(
+  '/:id',
+  requireEventOwnership,
+  asyncHandler(eventController.deleteEvent)
+);
+
 module.exports = router;

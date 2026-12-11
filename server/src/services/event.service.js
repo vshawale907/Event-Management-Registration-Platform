@@ -1,4 +1,8 @@
 const Event = require('../models/Event');
+const TicketCategory = require('../models/TicketCategory');
+const RegistrationForm = require('../models/RegistrationForm');
+const LandingPage = require('../models/LandingPage');
+const Registration = require('../models/Registration');
 const AppError = require('../utils/AppError');
 const { escapeRegex } = require('../utils/regex');
 const { assertEventScheduleConsistency } = require('../utils/eventSchedule');
@@ -155,9 +159,33 @@ const uploadEventMedia = async (event, files = {}) => {
   return event;
 };
 
+const deleteEvent = async (event) => {
+  const landingPage = await LandingPage.findOne({ event: event._id }).select('hero.bannerImage');
+
+  const filesToDelete = [
+    event.banner,
+    event.logo,
+    ...(event.images || []),
+    landingPage?.hero?.bannerImage,
+  ].filter(Boolean);
+
+  await Promise.all([
+    TicketCategory.deleteMany({ event: event._id }),
+    RegistrationForm.deleteOne({ event: event._id }),
+    LandingPage.deleteOne({ event: event._id }),
+    Registration.deleteMany({ event: event._id }),
+    Event.deleteOne({ _id: event._id }),
+  ]);
+
+  for (const filePath of filesToDelete) {
+    removeUploadedFile(filePath);
+  }
+};
+
 module.exports = {
   createEvent,
   listOrgEvents,
   updateEvent,
   uploadEventMedia,
+  deleteEvent,
 };
