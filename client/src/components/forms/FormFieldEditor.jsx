@@ -1,5 +1,6 @@
-import { Trash2 } from 'lucide-react';
-import { Input, Select } from '../ui';
+import { useState } from 'react';
+import { Plus, Trash2, X } from 'lucide-react';
+import { Button, Input, Select } from '../ui';
 
 export const FIELD_TYPE_OPTIONS = [
   { value: 'text', label: 'Short Text' },
@@ -25,6 +26,27 @@ export default function FormFieldEditor({
   onUpdate,
   onRemove,
 }) {
+  const [draftOption, setDraftOption] = useState('');
+
+  const options = field.options || [];
+  const showOptions = CHOICE_ALLOWED_TYPES.has(field.type);
+
+  const handleAddOption = () => {
+    const trimmed = draftOption.trim();
+    if (!trimmed) return;
+    onUpdate({ options: [...options, trimmed] });
+    setDraftOption('');
+  };
+
+  const handleOptionEdit = (optIdx, value) => {
+    const updated = options.map((opt, i) => (i === optIdx ? value : opt));
+    onUpdate({ options: updated });
+  };
+
+  const handleOptionRemove = (optIdx) => {
+    onUpdate({ options: options.filter((_, i) => i !== optIdx) });
+  };
+
   const handleTypeChange = (nextType) => {
     const patch = { type: nextType };
 
@@ -128,6 +150,77 @@ export default function FormFieldEditor({
           error={errors[`fields.${index}.placeholder`]}
         />
       </div>
+
+      {showOptions && (
+        <div className="mt-4 rounded-xl border border-surface-border bg-surface-muted/60 p-3.5">
+          <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+            <span className="text-xs font-semibold text-ink">
+              Options{' '}
+              {field.type === 'checkbox' ? (
+                <span className="font-normal text-ink-subtle">
+                  (leave empty for a single checkbox, or add options for multi-select)
+                </span>
+              ) : (
+                <span className="text-red-600">*</span>
+              )}
+            </span>
+          </div>
+
+          {options.length > 0 && (
+            <div className="mb-3 space-y-2">
+              {options.map((opt, optIdx) => (
+                <div key={optIdx} className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={opt}
+                    onChange={(e) => handleOptionEdit(optIdx, e.target.value)}
+                    placeholder={`Option ${optIdx + 1}`}
+                    className="block w-full rounded-lg border border-surface-border bg-surface px-3 py-1.5 text-sm text-ink focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => handleOptionRemove(optIdx)}
+                    aria-label={`Remove option ${optIdx + 1}`}
+                    className="rounded-lg p-1.5 text-ink-subtle transition hover:bg-red-50 hover:text-red-600"
+                  >
+                    <X className="h-4 w-4" />
+                  </button>
+                </div>
+              ))}
+            </div>
+          )}
+
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={draftOption}
+              onChange={(e) => setDraftOption(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleAddOption();
+                }
+              }}
+              placeholder="Add an option..."
+              className="block w-full rounded-lg border border-surface-border bg-surface px-3 py-1.5 text-sm text-ink focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-100"
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleAddOption}
+              leftIcon={<Plus className="h-3.5 w-3.5" />}
+            >
+              Add
+            </Button>
+          </div>
+
+          {errors[`fields.${index}.options`] && (
+            <p className="mt-2 text-xs font-medium text-red-600">
+              {errors[`fields.${index}.options`]}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }
