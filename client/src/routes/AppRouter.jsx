@@ -4,6 +4,7 @@ import AuthLayout from '../components/layout/AuthLayout';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import { GuestRoute, ProtectedRoute } from './ProtectedRoute';
 import HomePage from '../pages/HomePage';
+import PublicEventPage from '../pages/public/PublicEventPage';
 import PlaceholderPage from '../pages/PlaceholderPage';
 import LoginPage from '../pages/auth/LoginPage';
 import SignupPage from '../pages/auth/SignupPage';
@@ -23,7 +24,7 @@ export default function AppRouter() {
         <Route path="/" element={<HomePage />} />
         <Route
           path="/events/:slug"
-          element={<PlaceholderPage title="Public Event Page" description="Published event landing page & registration." />}
+          element={<PublicEventPage />}
         />
         <Route
           path="/registrations/:registrationId"
