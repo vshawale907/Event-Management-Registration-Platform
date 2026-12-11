@@ -27,6 +27,9 @@ const envSchema = z.object({
     .trim()
     .optional()
     .default('Event Platform <no-reply@eventplatform.local>'),
+  ADMIN_NAME: z.string().trim().optional().default('Platform Admin'),
+  ADMIN_EMAIL: z.string().trim().toLowerCase().optional().default(''),
+  ADMIN_PASSWORD: z.string().optional().default(''),
 });
 
 const parsed = envSchema.safeParse(process.env);
