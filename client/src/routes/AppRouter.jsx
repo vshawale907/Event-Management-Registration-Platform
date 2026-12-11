@@ -4,9 +4,9 @@ import AuthLayout from '../components/layout/AuthLayout';
 import DashboardLayout from '../components/layout/DashboardLayout';
 import { GuestRoute, ProtectedRoute } from './ProtectedRoute';
 import HomePage from '../pages/HomePage';
+import NotFoundPage from '../pages/NotFoundPage';
 import PublicEventPage from '../pages/public/PublicEventPage';
 import RegistrationConfirmationPage from '../pages/public/RegistrationConfirmationPage';
-import PlaceholderPage from '../pages/PlaceholderPage';
 import LoginPage from '../pages/auth/LoginPage';
 import SignupPage from '../pages/auth/SignupPage';
 import AdminLoginPage from '../pages/admin/AdminLoginPage';
@@ -34,10 +34,7 @@ export default function AppRouter() {
           path="/registrations/:registrationId"
           element={<RegistrationConfirmationPage />}
         />
-        <Route
-          path="*"
-          element={<PlaceholderPage title="404 — Page Not Found" description="The page you are looking for does not exist." />}
-        />
+        <Route path="*" element={<NotFoundPage />} />
       </Route>
 
       {/* Auth shell (guests only) */}
