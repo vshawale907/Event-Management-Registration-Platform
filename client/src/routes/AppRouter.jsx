@@ -13,6 +13,7 @@ import CreateEventPage from '../pages/events/CreateEventPage';
 import TicketsPage from '../pages/events/TicketsPage';
 import FormBuilderPage from '../pages/events/FormBuilderPage';
 import LandingBuilderPage from '../pages/events/LandingBuilderPage';
+import LandingPreviewPage from '../pages/events/LandingPreviewPage';
 
 export default function AppRouter() {
   return (
@@ -87,7 +88,7 @@ export default function AppRouter() {
 
         <Route
           path="/events/:id/preview"
-          element={<PlaceholderPage title="Landing Page Preview" description="Full-page preview of event landing page." />}
+          element={<LandingPreviewPage />}
         />
       </Route>
 

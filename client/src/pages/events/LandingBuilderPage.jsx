@@ -11,6 +11,7 @@ import {
   Monitor,
   Palette,
   Plus,
+  RotateCcw,
   Save,
   Smartphone,
   Sparkles,
@@ -19,11 +20,78 @@ import {
 import { eventsApi, getErrorMessage, landingApi } from '../../api';
 import useToast from '../../hooks/useToast';
 import { Badge, Button, Modal, SkeletonCard } from '../../components/ui';
-import { SECTION_CATALOG, normalizeSectionsOrder } from '../../components/builder/landingDefaults';
+import {
+  SECTION_CATALOG,
+  buildDefaultLandingTemplate,
+  normalizeSectionsOrder,
+} from '../../components/builder/landingDefaults';
 import LandingPreviewRenderer from '../../components/builder/LandingPreviewRenderer';
 import HeroHighlightsEditor from '../../components/builder/editors/HeroHighlightsEditor';
 import ThemeCustomizer from '../../components/builder/editors/ThemeCustomizer';
 import SECTION_EDITORS from '../../components/builder/editors';
+
+const HEX_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
+
+function validateLandingPayload(payload) {
+  if (payload.theme?.primaryColor && !HEX_COLOR_RE.test(payload.theme.primaryColor)) {
+    return { message: 'Primary color must be a valid hex color (e.g. #4f46e5).' };
+  }
+  if (payload.theme?.background && !HEX_COLOR_RE.test(payload.theme.background)) {
+    return { message: 'Background color must be a valid hex color (e.g. #ffffff).' };
+  }
+
+  for (const section of payload.sections || []) {
+    const label = SECTION_CATALOG[section.type]?.label || section.type;
+    const data = section.data || {};
+    if (section.type === 'about' && !String(data.content || '').trim()) {
+      return {
+        sectionId: section.id,
+        message: `${label} section requires About Content.`,
+      };
+    }
+    if (section.type === 'schedule') {
+      const bad = (data.items || []).find(
+        (item) => !String(item.time || '').trim() || !String(item.title || '').trim()
+      );
+      if (bad) {
+        return {
+          sectionId: section.id,
+          message: `${label} items require both a time and a title.`,
+        };
+      }
+    }
+    if (section.type === 'speakers') {
+      const bad = (data.items || []).find((item) => !String(item.name || '').trim());
+      if (bad) {
+        return {
+          sectionId: section.id,
+          message: `Every speaker in ${label} requires a name.`,
+        };
+      }
+    }
+    if (section.type === 'sponsors') {
+      const bad = (data.items || []).find((item) => !String(item.name || '').trim());
+      if (bad) {
+        return {
+          sectionId: section.id,
+          message: `Every sponsor in ${label} requires a name.`,
+        };
+      }
+    }
+    if (section.type === 'faqs') {
+      const bad = (data.items || []).find(
+        (item) => !String(item.question || '').trim() || !String(item.answer || '').trim()
+      );
+      if (bad) {
+        return {
+          sectionId: section.id,
+          message: `Every item in ${label} requires both a question and an answer.`,
+        };
+      }
+    }
+  }
+  return null;
+}
 
 const EDITOR_TABS = [
   { id: 'sections', label: 'Sections', icon: LayoutTemplate },
@@ -46,6 +114,7 @@ export default function LandingBuilderPage() {
   const [dirty, setDirty] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [addModalOpen, setAddModalOpen] = useState(false);
+  const [templateModalOpen, setTemplateModalOpen] = useState(false);
 
   const loadData = useCallback(async () => {
     setLoading(true);
@@ -77,15 +146,27 @@ export default function LandingBuilderPage() {
   const handleSave = async () => {
     if (!landing) return;
     setSaveError('');
+    const payload = {
+      template: landing.template || 'modern',
+      theme: landing.theme,
+      hero: landing.hero,
+      highlights: (landing.highlights || []).map((h) => h.trim()).filter(Boolean),
+      sections: normalizeSectionsOrder(landing.sections || []),
+    };
+
+    const validationIssue = validateLandingPayload(payload);
+    if (validationIssue) {
+      setSaveError(validationIssue.message);
+      if (validationIssue.sectionId) {
+        setActiveTab('sections');
+        setSelectedSectionId(validationIssue.sectionId);
+      }
+      toast.error(validationIssue.message);
+      return;
+    }
+
     setSaving(true);
     try {
-      const payload = {
-        template: landing.template || 'modern',
-        theme: landing.theme,
-        hero: landing.hero,
-        highlights: (landing.highlights || []).map((h) => h.trim()).filter(Boolean),
-        sections: normalizeSectionsOrder(landing.sections || []),
-      };
       const data = await landingApi.updateLanding(eventId, payload);
       setLanding(data.landing);
       setDirty(false);
@@ -95,6 +176,20 @@ export default function LandingBuilderPage() {
     } finally {
       setSaving(false);
     }
+  };
+
+  const applyDefaultTemplate = () => {
+    const starter = buildDefaultLandingTemplate(event);
+    setLanding((prev) => ({
+      ...prev,
+      ...starter,
+    }));
+    setSelectedSectionId(starter.sections[0]?.id || null);
+    setActiveTab('sections');
+    setDirty(true);
+    setSaveError('');
+    setTemplateModalOpen(false);
+    toast.success('Starter template loaded — click Save Landing to keep changes');
   };
 
   const selectedSection = (landing?.sections || []).find(
@@ -197,6 +292,20 @@ export default function LandingBuilderPage() {
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
+          <Button
+            variant="outline"
+            disabled={loading || Boolean(error)}
+            onClick={() => {
+              if ((landing?.sections || []).length === 0) {
+                applyDefaultTemplate();
+              } else {
+                setTemplateModalOpen(true);
+              }
+            }}
+            leftIcon={<RotateCcw className="h-4 w-4" />}
+          >
+            Default Template
+          </Button>
           <Link to={`/events/${eventId}/preview`} target="_blank" rel="noreferrer">
             <Button variant="outline" leftIcon={<Eye className="h-4 w-4" />}>
               Full Preview
@@ -498,6 +607,25 @@ export default function LandingBuilderPage() {
             </button>
           ))}
         </div>
+      </Modal>
+      <Modal
+        open={templateModalOpen}
+        onClose={() => setTemplateModalOpen(false)}
+        title="Load Default Template?"
+        description="This will replace your current theme, hero, highlights, and sections with a ready-to-edit starter layout pre-filled from your event details."
+        footer={
+          <>
+            <Button variant="outline" onClick={() => setTemplateModalOpen(false)}>
+              Cancel
+            </Button>
+            <Button onClick={applyDefaultTemplate}>Apply Default Template</Button>
+          </>
+        }
+      >
+        <p className="text-sm text-ink-muted">
+          Your saved version on the server will not change until you click{' '}
+          <span className="font-semibold text-ink">Save Landing</span>.
+        </p>
       </Modal>
     </div>
   );

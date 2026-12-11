@@ -1,7 +1,7 @@
 import { useRef, useState } from 'react';
 import { Image as ImageIcon, Loader2, Trash2, Upload } from 'lucide-react';
 import * as orgApi from '../../api/org.api';
-import { useToast } from '../../hooks/useToast';
+import useToast from '../../hooks/useToast';
 import { resolveAssetUrl } from '../../utils/assets';
 import { validateImageFile } from '../../utils/validators';
 import { Input } from '../ui';
@@ -15,7 +15,7 @@ export default function ImageUploadField({
   previewShape = 'banner',
 }) {
   const inputRef = useRef(null);
-  const { showToast } = useToast();
+  const toast = useToast();
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState('');
 
@@ -27,7 +27,7 @@ export default function ImageUploadField({
     const validationError = validateImageFile(file);
     if (validationError) {
       setError(validationError);
-      showToast(validationError, 'error');
+      toast.error(validationError);
       return;
     }
 
@@ -38,12 +38,12 @@ export default function ImageUploadField({
       const uploadedUrl = data?.url || '';
       if (uploadedUrl) {
         onChange(uploadedUrl);
-        showToast('Image uploaded', 'success');
+        toast.success('Image uploaded');
       }
     } catch (err) {
       const msg = err?.message || 'Failed to upload image.';
       setError(msg);
-      showToast(msg, 'error');
+      toast.error(msg);
     } finally {
       setUploading(false);
     }
