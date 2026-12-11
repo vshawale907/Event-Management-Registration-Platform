@@ -1,4 +1,5 @@
 const publicService = require('../services/public.service');
+const registrationService = require('../services/registration.service');
 const { sendSuccess } = require('../utils/apiResponse');
 
 const getEventBySlug = async (req, res) => {
@@ -6,6 +7,16 @@ const getEventBySlug = async (req, res) => {
   return sendSuccess(res, data);
 };
 
+const registerForEvent = async (req, res) => {
+  const result = await registrationService.registerForEvent(req.params.slug, req.body);
+  return sendSuccess(
+    res,
+    { registration: registrationService.serializeConfirmation(result) },
+    201
+  );
+};
+
 module.exports = {
   getEventBySlug,
+  registerForEvent,
 };

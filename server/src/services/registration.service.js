@@ -194,10 +194,38 @@ const registerForEvent = async (slug, { ticketCategoryId, answers: rawAnswers })
   };
 };
 
+const serializeConfirmation = ({ registration, event, ticketCategory }) => ({
+  registrationId: registration.registrationId,
+  createdAt: registration.createdAt,
+  participant: registration.participant,
+  answers: registration.answers,
+  ticketCategory: {
+    _id: ticketCategory._id,
+    name: ticketCategory.name,
+    description: ticketCategory.description,
+  },
+  event: {
+    _id: event._id,
+    name: event.name,
+    slug: event.slug,
+    date: event.date,
+    startTime: event.startTime,
+    endTime: event.endTime,
+    venue: event.venue,
+    mode: event.mode,
+    status: event.status,
+    banner: event.banner,
+    logo: event.logo,
+    organizer: event.organizer,
+    contact: event.contact,
+  },
+});
+
 module.exports = {
   assertEventAcceptingRegistrations,
   reserveSeatAtomically,
   releaseReservedSeat,
   createRegistrationRecord,
   registerForEvent,
+  serializeConfirmation,
 };
