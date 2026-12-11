@@ -85,3 +85,157 @@ export const validateLoginForm = (values) => {
 
   return errors;
 };
+
+export const TIME_24H_REGEX = /^([01]\d|2[0-3]):[0-5]\d$/;
+
+const toMinutes = (timeStr) => {
+  const [h, m] = String(timeStr).split(':').map(Number);
+  return h * 60 + m;
+};
+
+const combineUtcDateAndTime = (dateStr, timeStr) => {
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime()) || !TIME_24H_REGEX.test(timeStr || '')) {
+    return null;
+  }
+  const [h, m] = String(timeStr).split(':').map(Number);
+  return new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), h, m, 0, 0));
+};
+
+export const isValidHttpUrl = (value) => {
+  try {
+    const parsed = new URL(value);
+    return parsed.protocol === 'http:' || parsed.protocol === 'https:';
+  } catch {
+    return false;
+  }
+};
+
+export const validateEventDetails = (values) => {
+  const errors = {};
+  const name = String(values.name ?? '').trim();
+  const category = String(values.category ?? '').trim();
+  const description = String(values.description ?? '').trim();
+  const venue = String(values.venue ?? '').trim();
+
+  if (!name) errors.name = 'Event name is required';
+  else if (name.length < 2) errors.name = 'Event name must be at least 2 characters';
+  else if (name.length > 200) errors.name = 'Event name cannot exceed 200 characters';
+
+  if (!category) errors.category = 'Category is required';
+  else if (category.length < 2) errors.category = 'Category must be at least 2 characters';
+  else if (category.length > 100) errors.category = 'Category cannot exceed 100 characters';
+
+  if (description.length > 10000) {
+    errors.description = 'Description cannot exceed 10000 characters';
+  }
+
+  if (!values.date) {
+    errors.date = 'Event date is required';
+  } else if (Number.isNaN(new Date(values.date).getTime())) {
+    errors.date = 'Invalid event date';
+  }
+
+  if (!TIME_24H_REGEX.test(values.startTime || '')) {
+    errors.startTime = 'Start time must be in HH:MM format';
+  }
+  if (!TIME_24H_REGEX.test(values.endTime || '')) {
+    errors.endTime = 'End time must be in HH:MM format';
+  } else if (
+    TIME_24H_REGEX.test(values.startTime || '') &&
+    toMinutes(values.endTime) <= toMinutes(values.startTime)
+  ) {
+    errors.endTime = 'End time must be after start time';
+  }
+
+  if (!venue) errors.venue = 'Venue is required';
+  else if (venue.length < 2) errors.venue = 'Venue must be at least 2 characters';
+  else if (venue.length > 300) errors.venue = 'Venue cannot exceed 300 characters';
+
+  if (values.maxRegistrations !== '' && values.maxRegistrations !== null && values.maxRegistrations !== undefined) {
+    const cap = Number(values.maxRegistrations);
+    if (!Number.isInteger(cap) || cap < 1) {
+      errors.maxRegistrations = 'Max registrations must be a whole number >= 1';
+    }
+  }
+
+  const regStart = values.registrationStart ? new Date(values.registrationStart) : null;
+  const regEnd = values.registrationEnd ? new Date(values.registrationEnd) : null;
+
+  if (values.registrationStart && Number.isNaN(regStart.getTime())) {
+    errors.registrationStart = 'Invalid registration start date';
+  }
+  if (values.registrationEnd && Number.isNaN(regEnd.getTime())) {
+    errors.registrationEnd = 'Invalid registration end date';
+  }
+  if (regStart && regEnd && !Number.isNaN(regStart.getTime()) && !Number.isNaN(regEnd.getTime())) {
+    if (regEnd.getTime() <= regStart.getTime()) {
+      errors.registrationEnd = 'Registration end must be after registration start';
+    }
+  }
+
+  const eventEnd = combineUtcDateAndTime(values.date, values.endTime);
+  if (eventEnd) {
+    if (regStart && !Number.isNaN(regStart.getTime()) && regStart.getTime() > eventEnd.getTime()) {
+      errors.registrationStart = 'Registration start cannot be after the event ends';
+    }
+    if (regEnd && !Number.isNaN(regEnd.getTime()) && regEnd.getTime() > eventEnd.getTime()) {
+      errors.registrationEnd = 'Registration end cannot be after the event ends';
+    }
+  }
+
+  return errors;
+};
+
+export const validateEventMedia = (values, media = {}) => {
+  const errors = {};
+  const videoUrl = String(values.videoUrl ?? '').trim();
+
+  if (videoUrl && !isValidHttpUrl(videoUrl)) {
+    errors.videoUrl = 'Invalid URL format (include http:// or https://)';
+  }
+
+  const bannerErr = validateImageFile(media.bannerFile);
+  if (bannerErr) errors.banner = bannerErr;
+
+  const logoErr = validateImageFile(media.logoFile);
+  if (logoErr) errors.logo = logoErr;
+
+  const gallery = media.galleryFiles || [];
+  if (gallery.length > 10) {
+    errors.images = 'Maximum 10 gallery images are allowed';
+  } else {
+    for (const file of gallery) {
+      const err = validateImageFile(file);
+      if (err) {
+        errors.images = err;
+        break;
+      }
+    }
+  }
+
+  return errors;
+};
+
+export const validateEventOrganizer = (values) => {
+  const errors = {};
+  const orgEmail = String(values.organizer?.email ?? '').trim();
+  const orgPhone = String(values.organizer?.phone ?? '').trim();
+  const contactEmail = String(values.contact?.email ?? '').trim();
+  const contactPhone = String(values.contact?.phone ?? '').trim();
+
+  if (orgEmail && !EMAIL_REGEX.test(orgEmail)) {
+    errors['organizer.email'] = 'Invalid email address';
+  }
+  if (orgPhone && !PHONE_REGEX.test(orgPhone)) {
+    errors['organizer.phone'] = 'Invalid phone number format';
+  }
+  if (contactEmail && !EMAIL_REGEX.test(contactEmail)) {
+    errors['contact.email'] = 'Invalid email address';
+  }
+  if (contactPhone && !PHONE_REGEX.test(contactPhone)) {
+    errors['contact.phone'] = 'Invalid phone number format';
+  }
+
+  return errors;
+};
