@@ -80,4 +80,10 @@ router.get(
   asyncHandler(manageController.listParticipants)
 );
 
+router.get(
+  '/:id/participants/:regId',
+  requireEventOwnership,
+  asyncHandler(manageController.getParticipantDetail)
+);
+
 module.exports = router;

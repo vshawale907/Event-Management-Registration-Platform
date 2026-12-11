@@ -1,5 +1,8 @@
+const mongoose = require('mongoose');
 const TicketCategory = require('../models/TicketCategory');
+const RegistrationForm = require('../models/RegistrationForm');
 const Registration = require('../models/Registration');
+const AppError = require('../utils/AppError');
 const { escapeRegex } = require('../utils/regex');
 
 const getEventStats = async (event) => {
@@ -122,8 +125,32 @@ const listParticipants = async (event, { search, ticket, from, to, page = 1, lim
   };
 };
 
+const getParticipantDetail = async (event, regId) => {
+  const identifier = String(regId || '').trim();
+  const query = mongoose.isValidObjectId(identifier)
+    ? { _id: identifier, event: event._id }
+    : { registrationId: identifier.toUpperCase(), event: event._id };
+
+  const [participant, form] = await Promise.all([
+    Registration.findOne(query).populate('ticketCategory', 'name description'),
+    RegistrationForm.findOne({ event: event._id }).select('fields'),
+  ]);
+
+  if (!participant) {
+    throw new AppError(404, 'Participant registration not found');
+  }
+
+  return {
+    participant,
+    formFields: form
+      ? [...form.fields].sort((a, b) => a.order - b.order)
+      : [],
+  };
+};
+
 module.exports = {
   getEventStats,
   buildParticipantFilter,
   listParticipants,
+  getParticipantDetail,
 };
