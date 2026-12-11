@@ -16,6 +16,7 @@ import useToast from '../../hooks/useToast';
 import { Badge, Button, SkeletonCard } from '../../components/ui';
 import { SECTION_CATALOG, normalizeSectionsOrder } from '../../components/builder/landingDefaults';
 import LandingPreviewRenderer from '../../components/builder/LandingPreviewRenderer';
+import HeroHighlightsEditor from '../../components/builder/editors/HeroHighlightsEditor';
 
 const EDITOR_TABS = [
   { id: 'sections', label: 'Sections', icon: LayoutTemplate },
@@ -238,9 +239,18 @@ export default function LandingBuilderPage() {
             )}
 
             {activeTab === 'hero' && (
-              <div className="card-surface p-4 text-xs text-ink-muted">
-                Hero &amp; Highlights editor ready for configuration.
-              </div>
+              <HeroHighlightsEditor
+                hero={landing.hero}
+                highlights={landing.highlights}
+                onChangeHero={(nextHero) => {
+                  setLanding((prev) => ({ ...prev, hero: nextHero }));
+                  setDirty(true);
+                }}
+                onChangeHighlights={(nextHighlights) => {
+                  setLanding((prev) => ({ ...prev, highlights: nextHighlights }));
+                  setDirty(true);
+                }}
+              />
             )}
 
             {activeTab === 'theme' && (
