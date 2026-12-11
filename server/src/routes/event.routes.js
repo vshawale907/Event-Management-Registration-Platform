@@ -4,6 +4,7 @@ const asyncHandler = require('../utils/asyncHandler');
 const validate = require('../middleware/validate');
 const { requireEventOwnership } = require('../middleware/ownership');
 const { uploadFields } = require('../middleware/upload');
+const ticketRoutes = require('./ticket.routes');
 const {
   createEventSchema,
   updateEventSchema,
@@ -49,5 +50,7 @@ router.delete(
   requireEventOwnership,
   asyncHandler(eventController.deleteEvent)
 );
+
+router.use('/:id/tickets', requireEventOwnership, ticketRoutes);
 
 module.exports = router;
