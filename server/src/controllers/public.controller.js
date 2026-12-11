@@ -16,7 +16,15 @@ const registerForEvent = async (req, res) => {
   );
 };
 
+const getRegistrationConfirmation = async (req, res) => {
+  const registration = await registrationService.getRegistrationConfirmation(
+    req.params.registrationId
+  );
+  return sendSuccess(res, { registration });
+};
+
 module.exports = {
   getEventBySlug,
   registerForEvent,
+  getRegistrationConfirmation,
 };

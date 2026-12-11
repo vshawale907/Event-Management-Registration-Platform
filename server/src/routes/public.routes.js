@@ -14,4 +14,9 @@ router.post(
   asyncHandler(publicController.registerForEvent)
 );
 
+router.get(
+  '/registrations/:registrationId',
+  asyncHandler(publicController.getRegistrationConfirmation)
+);
+
 module.exports = router;

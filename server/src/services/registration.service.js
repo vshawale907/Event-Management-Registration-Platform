@@ -221,11 +221,39 @@ const serializeConfirmation = ({ registration, event, ticketCategory }) => ({
   },
 });
 
+const getRegistrationConfirmation = async (registrationId) => {
+  const normalizedId = String(registrationId || '').trim().toUpperCase();
+
+  const registration = await Registration.findOne({ registrationId: normalizedId })
+    .populate({
+      path: 'event',
+      populate: { path: 'org', select: 'name logo isActive' },
+    })
+    .populate('ticketCategory', 'name description');
+
+  if (
+    !registration ||
+    !registration.event ||
+    registration.event.isTakenDown ||
+    !registration.event.org ||
+    !registration.event.org.isActive
+  ) {
+    throw new AppError(404, 'Registration not found');
+  }
+
+  return serializeConfirmation({
+    registration,
+    event: registration.event,
+    ticketCategory: registration.ticketCategory,
+  });
+};
+
 module.exports = {
   assertEventAcceptingRegistrations,
   reserveSeatAtomically,
   releaseReservedSeat,
   createRegistrationRecord,
   registerForEvent,
+  getRegistrationConfirmation,
   serializeConfirmation,
 };
