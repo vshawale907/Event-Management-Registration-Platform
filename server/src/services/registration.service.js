@@ -5,6 +5,7 @@ const Registration = require('../models/Registration');
 const AppError = require('../utils/AppError');
 const { generateRegistrationId } = require('../utils/registrationId');
 const { validateDynamicAnswers } = require('../validators/registration.validator');
+const emailService = require('./email.service');
 
 const MAX_ID_ATTEMPTS = 5;
 
@@ -185,6 +186,14 @@ const registerForEvent = async (slug, { ticketCategoryId, answers: rawAnswers })
     await releaseReservedSeat(event._id, reservedTicket._id);
     throw err;
   }
+
+  // Fire-and-forget confirmation email so SMTP latency/failure never blocks registration
+  void emailService.sendRegistrationConfirmation({
+    registration,
+    event,
+    ticketCategory: reservedTicket,
+    organization: event.org,
+  });
 
   return {
     registration,
