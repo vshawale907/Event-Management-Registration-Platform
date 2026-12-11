@@ -1,13 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Eye, FilterX, Search, Users } from 'lucide-react';
+import { Download, Eye, FilterX, Search, Users } from 'lucide-react';
 import { getErrorMessage, manageApi } from '../../api';
+import useToast from '../../hooks/useToast';
 import { formatDateTime } from '../../utils/formatters';
 import { Badge, Button, EmptyState, Input, Select, SkeletonTable } from '../ui';
 import ParticipantDetailDrawer from './ParticipantDetailDrawer';
 
 const PAGE_LIMIT = 15;
 
-export default function ParticipantsTab({ eventId, ticketCategories = [] }) {
+function parseFilenameFromDisposition(disposition, fallbackName) {
+  const match = /filename="?([^";\n]+)"?/i.exec(disposition || '');
+  return match?.[1] || fallbackName;
+}
+
+export default function ParticipantsTab({
+  eventId,
+  eventSlug,
+  ticketCategories = [],
+}) {
+  const toast = useToast();
   const [participants, setParticipants] = useState([]);
   const [pagination, setPagination] = useState({
     total: 0,
@@ -16,6 +27,7 @@ export default function ParticipantsTab({ eventId, ticketCategories = [] }) {
     totalPages: 1,
   });
   const [selectedParticipantId, setSelectedParticipantId] = useState(null);
+  const [exporting, setExporting] = useState(false);
 
   const [searchInput, setSearchInput] = useState('');
   const [searchQuery, setSearchQuery] = useState('');
@@ -90,6 +102,44 @@ export default function ParticipantsTab({ eventId, ticketCategories = [] }) {
     setPage(1);
   };
 
+  const handleExportCsv = async () => {
+    if (fromDate && toDate && fromDate > toDate) {
+      setDateError('"To" date must be on or after "From" date.');
+      return;
+    }
+
+    setExporting(true);
+    try {
+      const response = await manageApi.exportParticipantsCsv(
+        eventId,
+        buildFilterParams()
+      );
+      const blob =
+        response.data instanceof Blob
+          ? response.data
+          : new Blob([response.data], { type: 'text/csv;charset=utf-8;' });
+      const fallback = `${eventSlug || eventId}-participants.csv`;
+      const filename = parseFilenameFromDisposition(
+        response.headers?.['content-disposition'],
+        fallback
+      );
+
+      const url = window.URL.createObjectURL(blob);
+      const link = document.createElement('a');
+      link.href = url;
+      link.setAttribute('download', filename);
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.URL.revokeObjectURL(url);
+      toast.success('CSV exported');
+    } catch (err) {
+      toast.error(getErrorMessage(err, 'Failed to export participants CSV'));
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const ticketOptions = ticketCategories.map((tier) => ({
     value: tier._id,
     label: tier.name,
@@ -99,6 +149,25 @@ export default function ParticipantsTab({ eventId, ticketCategories = [] }) {
     <div className="space-y-4">
       {/* Search & Filter Toolbar */}
       <div className="card-surface p-4">
+        <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-bold text-ink">Registered Participants</h2>
+            <p className="text-xs text-ink-muted">
+              Search attendees, filter by ticket or registration date, or export matching rows.
+            </p>
+          </div>
+          <Button
+            size="sm"
+            variant="outline"
+            loading={exporting}
+            disabled={Boolean(dateError)}
+            onClick={handleExportCsv}
+            leftIcon={<Download className="h-4 w-4" />}
+          >
+            {hasActiveFilters ? 'Export Filtered CSV' : 'Export CSV'}
+          </Button>
+        </div>
+
         <div className="grid gap-3 md:grid-cols-12 md:items-end">
           <form onSubmit={handleSearchSubmit} className="flex gap-2 md:col-span-5">
             <div className="flex-1">
