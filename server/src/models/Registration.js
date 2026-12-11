@@ -61,6 +61,7 @@ const registrationSchema = new mongoose.Schema(
   }
 );
 
+registrationSchema.index({ event: 1, 'participant.email': 1 }, { unique: true });
 registrationSchema.index({ event: 1, createdAt: -1 });
 registrationSchema.index({ event: 1, ticketCategory: 1, createdAt: -1 });
 registrationSchema.index({ event: 1, 'participant.name': 1 });
