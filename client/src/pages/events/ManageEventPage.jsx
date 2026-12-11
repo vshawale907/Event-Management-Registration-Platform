@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { eventsApi, getErrorMessage, manageApi } from '../../api';
+import EventActionsMenu from '../../components/manage/EventActionsMenu';
 import EventStatsOverview from '../../components/manage/EventStatsOverview';
 import ParticipantsTab from '../../components/manage/ParticipantsTab';
 import { Badge, Button, SkeletonCard } from '../../components/ui';
@@ -126,6 +127,16 @@ export default function ManageEventPage() {
             </span>
           </div>
         </div>
+
+        <EventActionsMenu
+          event={event}
+          onEventUpdated={(updated) => {
+            setEvent(updated);
+            setStats((prev) =>
+              prev ? { ...prev, event: { ...prev.event, ...updated } } : prev
+            );
+          }}
+        />
       </div>
 
       {/* Tabs */}
