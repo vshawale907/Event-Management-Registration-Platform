@@ -1,0 +1,11 @@
+/**
+ * Send a consistent JSON success response matching { success: true, data }.
+ */
+const sendSuccess = (res, data, statusCode = 200) => {
+  return res.status(statusCode).json({
+    success: true,
+    data,
+  });
+};
+
+module.exports = { sendSuccess };
