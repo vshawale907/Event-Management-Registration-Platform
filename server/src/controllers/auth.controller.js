@@ -1,4 +1,3 @@
-const env = require('../config/env');
 const authService = require('../services/auth.service');
 const { sendSuccess } = require('../utils/apiResponse');
 const { setAuthCookie, clearAuthCookie } = require('../utils/jwt');
@@ -30,10 +29,8 @@ const logout = (req, res) => {
   return sendSuccess(res, { message: 'Logged out successfully' });
 };
 
-const me = async (req, res) => {
-  const organization =
-    req.org || (await authService.getOrganizationFromToken(req.cookies?.[env.COOKIE_NAME]));
-  return sendSuccess(res, { organization });
+const me = (req, res) => {
+  return sendSuccess(res, { organization: req.org });
 };
 
 module.exports = {
