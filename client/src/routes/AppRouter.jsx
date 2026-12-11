@@ -10,6 +10,7 @@ import SignupPage from '../pages/auth/SignupPage';
 import DashboardPage from '../pages/dashboard/DashboardPage';
 import EventsListPage from '../pages/events/EventsListPage';
 import CreateEventPage from '../pages/events/CreateEventPage';
+import TicketsPage from '../pages/events/TicketsPage';
 
 export default function AppRouter() {
   return (
@@ -70,7 +71,7 @@ export default function AppRouter() {
           />
           <Route
             path="/events/:id/tickets"
-            element={<PlaceholderPage title="Tickets & Capacity" description="Manage ticket categories and registration window." />}
+            element={<TicketsPage />}
           />
           <Route
             path="/events/:id/form"
