@@ -19,4 +19,9 @@ router.get(
   asyncHandler(publicController.getRegistrationConfirmation)
 );
 
+router.get(
+  '/registrations/:registrationId/ticket',
+  asyncHandler(publicController.getRegistrationTicketQr)
+);
+
 module.exports = router;

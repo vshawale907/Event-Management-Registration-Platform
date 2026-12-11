@@ -23,8 +23,23 @@ const getRegistrationConfirmation = async (req, res) => {
   return sendSuccess(res, { registration });
 };
 
+const getRegistrationTicketQr = async (req, res) => {
+  const { buffer, registrationId } =
+    await registrationService.generateRegistrationQrTicket(
+      req.params.registrationId
+    );
+
+  res.setHeader('Content-Type', 'image/png');
+  res.setHeader(
+    'Content-Disposition',
+    `inline; filename="${registrationId}-ticket.png"`
+  );
+  return res.status(200).send(buffer);
+};
+
 module.exports = {
   getEventBySlug,
   registerForEvent,
   getRegistrationConfirmation,
+  getRegistrationTicketQr,
 };

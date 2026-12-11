@@ -1,3 +1,4 @@
+const QRCode = require('qrcode');
 const Event = require('../models/Event');
 const TicketCategory = require('../models/TicketCategory');
 const RegistrationForm = require('../models/RegistrationForm');
@@ -257,6 +258,29 @@ const getRegistrationConfirmation = async (registrationId) => {
   });
 };
 
+const generateRegistrationQrTicket = async (registrationId) => {
+  const confirmation = await getRegistrationConfirmation(registrationId);
+
+  const payload = JSON.stringify({
+    registrationId: confirmation.registrationId,
+    eventId: confirmation.event._id.toString(),
+    eventName: confirmation.event.name,
+    ticketCategory: confirmation.ticketCategory?.name || '',
+    participantName: confirmation.participant?.name || '',
+  });
+
+  const buffer = await QRCode.toBuffer(payload, {
+    type: 'png',
+    width: 320,
+    margin: 2,
+  });
+
+  return {
+    buffer,
+    registrationId: confirmation.registrationId,
+  };
+};
+
 module.exports = {
   assertEventAcceptingRegistrations,
   reserveSeatAtomically,
@@ -264,5 +288,6 @@ module.exports = {
   createRegistrationRecord,
   registerForEvent,
   getRegistrationConfirmation,
+  generateRegistrationQrTicket,
   serializeConfirmation,
 };
