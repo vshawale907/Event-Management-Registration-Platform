@@ -11,6 +11,7 @@ import DashboardPage from '../pages/dashboard/DashboardPage';
 import EventsListPage from '../pages/events/EventsListPage';
 import CreateEventPage from '../pages/events/CreateEventPage';
 import TicketsPage from '../pages/events/TicketsPage';
+import FormBuilderPage from '../pages/events/FormBuilderPage';
 
 export default function AppRouter() {
   return (
@@ -75,7 +76,7 @@ export default function AppRouter() {
           />
           <Route
             path="/events/:id/form"
-            element={<PlaceholderPage title="Form Builder" description="Configure dynamic registration fields." />}
+            element={<FormBuilderPage />}
           />
           <Route
             path="/events/:id/landing"
