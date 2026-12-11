@@ -10,6 +10,7 @@ import {
   Users,
 } from 'lucide-react';
 import { eventsApi, getErrorMessage, manageApi } from '../../api';
+import EventStatsOverview from '../../components/manage/EventStatsOverview';
 import { Badge, Button, SkeletonCard } from '../../components/ui';
 import { formatDate, formatTimeRange } from '../../utils/formatters';
 
@@ -155,9 +156,11 @@ export default function ManageEventPage() {
 
       {/* Tab Content */}
       {activeTab === 'overview' && (
-        <div className="card-surface p-6 text-sm text-ink-muted">
-          Event overview and registration stats loading...
-        </div>
+        <EventStatsOverview
+          event={event}
+          stats={stats}
+          onViewParticipants={() => handleTabChange('participants')}
+        />
       )}
 
       {activeTab === 'participants' && (
