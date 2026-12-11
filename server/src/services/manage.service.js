@@ -1,5 +1,6 @@
 const TicketCategory = require('../models/TicketCategory');
 const Registration = require('../models/Registration');
+const { escapeRegex } = require('../utils/regex');
 
 const getEventStats = async (event) => {
   const since24h = new Date(Date.now() - 24 * 60 * 60 * 1000);
@@ -67,8 +68,24 @@ const getEventStats = async (event) => {
   };
 };
 
-const listParticipants = async (event, { page = 1, limit = 20 }) => {
-  const filter = { event: event._id };
+const buildParticipantFilter = (eventId, { search } = {}) => {
+  const filter = { event: eventId };
+
+  if (search) {
+    const pattern = new RegExp(escapeRegex(search), 'i');
+    filter.$or = [
+      { 'participant.name': pattern },
+      { 'participant.email': pattern },
+      { 'participant.phone': pattern },
+      { registrationId: pattern },
+    ];
+  }
+
+  return filter;
+};
+
+const listParticipants = async (event, { search, page = 1, limit = 20 }) => {
+  const filter = buildParticipantFilter(event._id, { search });
   const skip = (page - 1) * limit;
 
   const [participants, total] = await Promise.all([
@@ -93,5 +110,6 @@ const listParticipants = async (event, { page = 1, limit = 20 }) => {
 
 module.exports = {
   getEventStats,
+  buildParticipantFilter,
   listParticipants,
 };
