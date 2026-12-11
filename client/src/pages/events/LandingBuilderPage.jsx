@@ -29,6 +29,7 @@ import LandingPreviewRenderer from '../../components/builder/LandingPreviewRende
 import HeroHighlightsEditor from '../../components/builder/editors/HeroHighlightsEditor';
 import ThemeCustomizer from '../../components/builder/editors/ThemeCustomizer';
 import SECTION_EDITORS from '../../components/builder/editors';
+import PublishControls from '../../components/events/PublishControls';
 
 const HEX_COLOR_RE = /^#[0-9a-fA-F]{3,8}$/;
 
@@ -326,6 +327,10 @@ export default function LandingBuilderPage() {
           </Button>
         </div>
       </div>
+
+      {event && !loading && (
+        <PublishControls event={event} onEventUpdated={setEvent} />
+      )}
 
       {error && (
         <div
