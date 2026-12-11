@@ -6,6 +6,12 @@ const createEvent = async (req, res) => {
   return sendSuccess(res, { event }, 201);
 };
 
+const listEvents = async (req, res) => {
+  const result = await eventService.listOrgEvents(req.org._id, req.query);
+  return sendSuccess(res, result);
+};
+
 module.exports = {
   createEvent,
+  listEvents,
 };
